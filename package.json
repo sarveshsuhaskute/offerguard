@@ -1,0 +1,33 @@
+{
+  "name": "offerguard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A compiler that checks shop discount rules for losses and generates checkout code",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
+    "generate-examples": "node tools/generate-examples.ts",
+    "offerguard": "node --disable-warning=ExperimentalWarning bin/offerguard.js",
+    "web": "vite build web --logLevel warn && node --disable-warning=ExperimentalWarning src/server/main.ts",
+    "evaluation:label": "node evaluation/label.ts",
+    "evaluation": "node --disable-warning=ExperimentalWarning evaluation/run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "z3-solver": "^5.5.0"
+  },
+  "bin": {
+    "offerguard": "bin/offerguard.js"
+  }
+}

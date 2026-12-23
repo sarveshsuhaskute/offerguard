@@ -1,0 +1,13 @@
+shop "Corner Cafe" {
+  limit quantity 5 per product
+  require profit >= 0
+}
+
+product coffee    { price 150  cost 45 }
+product sandwich  { price 220  cost 110 }
+product muffin    { price 90  cost 38 }
+
+offer MORNING   { type automatic  give 20% off coffee }
+offer COMBO30   { type coupon     give 30 off cart  min cart 300 }
+offer LOYAL10   { type cashback   give 10%  funded by shop }
+offer BAKE      { type automatic  buy 2 get 1 free on muffin }

@@ -1,0 +1,18 @@
+// Every optimizer pass has something to do here. Try: npm run show -- this file
+shop "Tidy Toys" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product robot  { price 600  cost 350 }
+product kite   { price 200  cost 110 }
+
+// "2 + 2" and "* 2 * 200" can be calculated in advance.
+offer KITES     { type automatic  buy 2 get 2 free on kite  not with BIGCART }
+// These two have the same minimum, and both state the same "not with" rule.
+offer BIGCART   { type automatic  give 10% off cart  min cart 1000  not with KITES }
+offer FEST5     { type cashback   give 5%  min cart 1000  funded by shop }
+// A minimum of 0 is always reached.
+offer ROBOT20   { type coupon     give 20 off robot  min cart 0 }
+// The largest possible cart is worth 4 * 600 + 4 * 200 = 3200, so this can never apply.
+offer WHOLESALE { type automatic  give 40% off cart  min cart 5000 }

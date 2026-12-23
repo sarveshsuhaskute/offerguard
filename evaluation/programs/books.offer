@@ -1,0 +1,12 @@
+shop "Page Turner" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product guide  { price 650  cost 430 }
+product novel  { price 350  cost 210 }
+product diary  { price 180  cost 95 }
+
+offer EXAM20    { type automatic  give 20% off guide  starts 2027-02-01  ends 2027-03-31 }
+offer SUMMER15  { type automatic  give 15% off cart  starts 2027-04-01  ends 2027-05-31 }
+offer READ40    { type coupon     give 40 off cart  min cart 600 }

@@ -1,0 +1,9 @@
+// The charger is sold below cost, so the shop loses money with no offer at all.
+shop "Gadget Point" {
+  limit quantity 2 per product
+}
+
+product cable    { price 300  cost 120 }
+product charger  { price 500  cost 540 }
+
+offer PLUG5  { type coupon  give 5% off cable }

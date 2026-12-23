@@ -1,0 +1,12 @@
+shop "Carry On" {
+  limit quantity 3 per product
+  limit coupons 2 per order
+  require profit >= 0
+}
+
+product laptop_bag  { price 1899  cost 1150 }
+product tote        { price 699  cost 380 }
+
+offer TRAVEL10  { type coupon     give 10% off cart }
+offer APP150    { type coupon     give 150 off cart  min cart 1500 }
+offer CARD8     { type cashback   give 8%  cap 120  funded by partner }

@@ -1,0 +1,11 @@
+// Minimum cart value and a discount cap.
+shop "Book Corner" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product novel     { price 400  cost 240 }
+product textbook  { price 900  cost 650 }
+
+offer READ15  { type automatic  give 15% off cart  cap 100 }
+offer FLAT75  { type coupon     give 75 off cart   min cart 1000 }

@@ -1,0 +1,12 @@
+shop "Step Up Shoes" {
+  limit quantity 2 per product
+  require profit >= 0
+}
+
+product sneakers  { price 2499  cost 1700 }
+product sandals   { price 899  cost 560 }
+product socks     { price 149  cost 60 }
+
+offer FLAT20    { type automatic  give 20% off sneakers, sandals }
+offer NEW200    { type coupon     give 200 off cart  min cart 2000 }
+offer WALLET10  { type cashback   give 10%  cap 100  funded by shop }

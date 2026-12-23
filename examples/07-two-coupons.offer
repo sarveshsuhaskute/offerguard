@@ -1,0 +1,11 @@
+// Two coupons on one order. With the usual limit of one coupon this shop is safe.
+shop "Bag Bazaar" {
+  limit quantity 3 per product
+  limit coupons 2 per order
+  require profit >= 0
+}
+
+product backpack { price 1200  cost 900 }
+
+offer APP200    { type coupon  give 200 off cart }
+offer STUDENT10 { type coupon  give 10% off cart }

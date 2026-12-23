@@ -1,0 +1,12 @@
+shop "Sports Hub" {
+  limit quantity 3 per product
+  require profit >= 0
+}
+
+product bat     { price 2200  cost 1650 }
+product ball    { price 450  cost 280 }
+product gloves  { price 900  cost 610 }
+
+offer SEASON15  { type automatic  give 15% off cart }
+offer TEAM300   { type coupon     give 300 off cart  min cart 3000 }
+offer CARD5     { type cashback   give 5%  cap 150  funded by shop }

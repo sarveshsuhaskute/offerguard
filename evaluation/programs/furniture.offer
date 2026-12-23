@@ -1,0 +1,12 @@
+shop "Wood Craft" {
+  limit quantity 2 per product
+  require profit >= 0
+}
+
+product chair  { price 3200  cost 2450 }
+product table  { price 9500  cost 7300 }
+product shelf  { price 2800  cost 2000 }
+
+offer DIWALI18  { type automatic  give 18% off cart }
+offer HOME750   { type coupon     give 750 off cart  min cart 8000 }
+offer CARD5     { type cashback   give 5%  cap 500  funded by shop }

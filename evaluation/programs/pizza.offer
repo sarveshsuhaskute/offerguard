@@ -1,0 +1,12 @@
+shop "Pizza Point" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product margherita  { price 249  cost 120 }
+product farmhouse   { price 399  cost 210 }
+product cola        { price 60  cost 35 }
+
+offer BOGO      { type automatic  buy 1 get 1 free on margherita, farmhouse }
+offer HUNGRY20  { type coupon     give 20% off cart  cap 120 }
+offer WALLET15  { type cashback   give 15%  cap 75  funded by shop }

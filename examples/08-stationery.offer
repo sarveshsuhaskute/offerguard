@@ -1,0 +1,13 @@
+// Offers limited to certain products, prices with paise, and a profit target above 0.
+shop "Stationery Stop" {
+  limit quantity 4 per product
+  require profit >= 5
+}
+
+product pen       { price 99.99   cost 60 }
+product notebook  { price 150.50  cost 90 }
+product bag       { price 800     cost 700 }
+
+offer WRITE12   { type automatic  give 12% off pen, notebook  cap 40 }
+offer NOTE10    { type coupon     give 10 off notebook }
+offer UPI3      { type cashback   give 3%  cap 25  funded by shop }

@@ -1,0 +1,9 @@
+// Three separate syntax errors. One run of the parser should report all of them.
+shop "Broken Shop" {
+  limit quantity per product          // the number is missing
+}
+
+product shirt { price 1000  cost }    // the cost has no value
+
+offer SALE20 { type automatic  give 20% of cart }   // "of" should be "off"
+offer FINE   { type coupon  give 50 off cart }      // this offer is correct

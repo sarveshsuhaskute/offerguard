@@ -1,0 +1,11 @@
+// The main example with one "not with" rule added to WELCOME.
+shop "Campus Tees" {
+  limit quantity 5 per product
+  require profit >= 0
+}
+
+product shirt { price 1000  cost 700 }
+
+offer SALE20    { type automatic  give 20% off cart }
+offer WELCOME   { type coupon     give 150 off cart  not with SALE20 }
+offer WALLET10  { type cashback   give 10%  funded by shop }

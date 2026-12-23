@@ -1,0 +1,10 @@
+// These two sales would lose money together, but their dates never overlap.
+shop "Lamp Studio" {
+  limit quantity 5 per product
+  require profit >= 0
+}
+
+product lamp { price 1000  cost 650 }
+
+offer NEWYEAR   { type automatic  give 25% off cart  starts 2027-01-01  ends 2027-01-07 }
+offer REPUBLIC  { type automatic  give 20% off cart  starts 2027-01-24  ends 2027-01-26 }

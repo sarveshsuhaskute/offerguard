@@ -1,0 +1,12 @@
+shop "Morning Bakery" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product bread    { price 45  cost 28 }
+product cake     { price 550  cost 340 }
+product cookies  { price 120  cost 70 }
+
+offer CAKE10     { type automatic  give 10% off cake }
+offer COOKIES3   { type automatic  buy 3 get 1 free on cookies }
+offer FIRST50    { type coupon     give 50 off cart  min cart 500 }

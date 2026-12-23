@@ -1,0 +1,10 @@
+shop "Silver Lane" {
+  limit quantity 2 per product
+  require profit >= 100
+}
+
+product ring   { price 2100  cost 1500 }
+product chain  { price 4800  cost 3700 }
+
+offer SHINE12   { type automatic  give 12% off cart }
+offer LOVE300   { type coupon     give 300 off cart }

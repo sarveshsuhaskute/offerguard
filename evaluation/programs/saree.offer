@@ -1,0 +1,11 @@
+shop "Rang Sarees" {
+  limit quantity 2 per product
+  require profit >= 0
+}
+
+product cotton  { price 1800  cost 1250 }
+product silk    { price 7500  cost 5600 }
+
+offer WEDDING15 { type automatic  give 15% off silk }
+offer FESTIVE10 { type automatic  give 10% off cart }
+offer SAVE400   { type coupon     give 400 off cart  min cart 1500 }

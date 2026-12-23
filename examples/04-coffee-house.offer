@@ -1,0 +1,10 @@
+// Buy X get Y free. The free pack still costs the shop money.
+shop "Coffee House" {
+  limit quantity 6 per product
+  require profit >= 0
+}
+
+product beans { price 500  cost 300 }
+
+offer THIRDFREE  { type automatic  buy 2 get 1 free on beans }
+offer LOYAL15    { type coupon     give 15% off cart }

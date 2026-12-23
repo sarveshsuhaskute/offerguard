@@ -1,0 +1,12 @@
+// The grammar accepts this file. Semantic analysis must reject it for five reasons.
+shop "Confused Shop" {
+  limit quantity 5 per product
+}
+
+product shirt { price 1000  cost 700 }
+product shirt { price 900   cost 600 }                        // duplicate name
+
+offer HATSALE  { type automatic  give 20% off hat }           // unknown product
+offer LONELY   { type coupon  give 50 off cart  not with LONELY }   // not with itself
+offer LEAP     { type coupon  give 50 off cart  starts 2027-02-29 } // no such date
+offer HUGE     { type automatic  give 120% off cart }         // more than 100%

@@ -1,0 +1,26 @@
+// 8 products and 12 offers. With a time limit of 0.1 seconds the result is UNKNOWN.
+// The program comes from evaluation/growth.ts.
+shop "Large Shop" {
+  limit quantity 5 per product
+  require profit >= 0
+}
+product p1 { price 203  cost 101 }
+product p2 { price 340  cost 193 }
+product p3 { price 477  cost 305 }
+product p4 { price 614  cost 313 }
+product p5 { price 751  cost 435 }
+product p6 { price 188  cost 84 }
+product p7 { price 325  cost 169 }
+product p8 { price 462  cost 272 }
+offer O1 { type automatic  give 6% off cart  cap 110 }
+offer O2 { type coupon  give 60 off cart  min cart 500 }
+offer O3 { type cashback  give 3%  cap 35  funded by shop }
+offer O4 { type automatic  give 9% off p4, p5 }
+offer O5 { type coupon  give 6% off cart  cap 80 }
+offer O6 { type automatic  give 9% off cart  cap 140 }
+offer O7 { type coupon  give 30 off cart  min cart 350 }
+offer O8 { type cashback  give 6%  cap 50  funded by shop }
+offer O9 { type automatic  give 6% off p1, p2 }
+offer O10 { type coupon  give 9% off cart  cap 80 }
+offer O11 { type automatic  give 6% off cart  cap 110 }
+offer O12 { type coupon  give 60 off cart  min cart 500 }

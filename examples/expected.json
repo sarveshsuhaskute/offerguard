@@ -1,0 +1,159 @@
+{
+  "01-campus-tees.offer": {
+    "verdict": "UNSAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "shirt": 1
+    },
+    "subtotal": 100000,
+    "discounts": {
+      "SALE20": 20000,
+      "WELCOME": 15000
+    },
+    "amountPaid": 65000,
+    "shopCashback": {
+      "WALLET10": 6500
+    },
+    "totalCost": 70000,
+    "lowestProfit": -11500
+  },
+  "02-campus-tees-fixed.offer": {
+    "verdict": "SAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "shirt": 1
+    },
+    "subtotal": 100000,
+    "discounts": {
+      "SALE20": 20000
+    },
+    "amountPaid": 80000,
+    "shopCashback": {
+      "WALLET10": 8000
+    },
+    "totalCost": 70000,
+    "lowestProfit": 2000
+  },
+  "03-book-corner.offer": {
+    "verdict": "SAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "novel": 1
+    },
+    "subtotal": 40000,
+    "discounts": {
+      "READ15": 6000
+    },
+    "amountPaid": 34000,
+    "shopCashback": {},
+    "totalCost": 24000,
+    "lowestProfit": 10000
+  },
+  "04-coffee-house.offer": {
+    "verdict": "UNSAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "beans": 6
+    },
+    "subtotal": 300000,
+    "discounts": {
+      "THIRDFREE": 100000,
+      "LOYAL15": 30000
+    },
+    "amountPaid": 170000,
+    "shopCashback": {},
+    "totalCost": 180000,
+    "lowestProfit": -10000
+  },
+  "05-festival-weeks.offer": {
+    "verdict": "SAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "lamp": 1
+    },
+    "subtotal": 100000,
+    "discounts": {
+      "NEWYEAR": 25000
+    },
+    "amountPaid": 75000,
+    "shopCashback": {},
+    "totalCost": 65000,
+    "lowestProfit": 10000
+  },
+  "06-clearance-lamp.offer": {
+    "verdict": "UNSAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "lamp": 3
+    },
+    "subtotal": 300000,
+    "discounts": {
+      "CLEARANCE": 75000
+    },
+    "amountPaid": 225000,
+    "shopCashback": {},
+    "totalCost": 240000,
+    "lowestProfit": -15000
+  },
+  "07-two-coupons.offer": {
+    "verdict": "UNSAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "backpack": 1
+    },
+    "subtotal": 120000,
+    "discounts": {
+      "STUDENT10": 12000,
+      "APP200": 20000
+    },
+    "amountPaid": 88000,
+    "shopCashback": {},
+    "totalCost": 90000,
+    "lowestProfit": -2000
+  },
+  "08-stationery.offer": {
+    "verdict": "SAFE",
+    "requiredProfit": 500,
+    "cart": {
+      "pen": 1
+    },
+    "subtotal": 9999,
+    "discounts": {
+      "WRITE12": 1199
+    },
+    "amountPaid": 8800,
+    "shopCashback": {
+      "UPI3": 264
+    },
+    "totalCost": 6000,
+    "lowestProfit": 2536
+  },
+  "09-below-cost.offer": {
+    "verdict": "UNSAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "charger": 2
+    },
+    "subtotal": 100000,
+    "discounts": {},
+    "amountPaid": 100000,
+    "shopCashback": {},
+    "totalCost": 108000,
+    "lowestProfit": -8000
+  },
+  "10-optimizer-demo.offer": {
+    "verdict": "UNSAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "kite": 4
+    },
+    "subtotal": 80000,
+    "discounts": {
+      "KITES": 40000
+    },
+    "amountPaid": 40000,
+    "shopCashback": {},
+    "totalCost": 44000,
+    "lowestProfit": -4000
+  }
+}

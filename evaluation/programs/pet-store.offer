@@ -1,0 +1,12 @@
+shop "Happy Paws" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product food   { price 850  cost 690 }
+product toy    { price 250  cost 120 }
+product leash  { price 399  cost 230 }
+
+offer PAWS10    { type automatic  give 10% off food }
+offer TREAT     { type automatic  buy 2 get 1 free on toy }
+offer PET100    { type coupon     give 100 off cart  min cart 700 }

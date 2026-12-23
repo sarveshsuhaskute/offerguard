@@ -1,0 +1,11 @@
+// The verifier is stricter than checkout (docs/semantics.md, example D).
+// Checkout prefers BANK40, but CLEARANCE alone is allowed and loses money.
+shop "Clearance Lamps" {
+  limit quantity 3 per product
+  require profit >= 0
+}
+
+product lamp { price 1000  cost 800 }
+
+offer CLEARANCE  { type automatic  give 25% off cart }
+offer BANK40     { type cashback   give 40%  funded by partner  not with CLEARANCE }

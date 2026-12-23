@@ -1,0 +1,12 @@
+shop "Glow Salon" {
+  limit quantity 2 per product
+  limit coupons 2 per order
+  require profit >= 0
+}
+
+product haircut  { price 400  cost 180 }
+product facial   { price 1200  cost 620 }
+
+offer WEEKDAY   { type automatic  give 15% off cart }
+offer FRIEND100 { type coupon     give 100 off cart  min cart 400 }
+offer GLOW10    { type coupon     give 10% off facial }

@@ -1,0 +1,11 @@
+shop "Fit Zone" {
+  limit quantity 1 per product
+  require profit >= 0
+}
+
+product monthly  { price 1500  cost 900 }
+product yearly   { price 12000  cost 8200 }
+
+offer JAN30     { type automatic  give 30% off yearly  starts 2027-01-01  ends 2027-01-31 }
+offer JOIN500   { type coupon     give 500 off cart }
+offer FIT5      { type cashback   give 5%  funded by shop }

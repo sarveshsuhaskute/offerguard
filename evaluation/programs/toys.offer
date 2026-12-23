@@ -1,0 +1,12 @@
+shop "Tiny Toys" {
+  limit quantity 3 per product
+  require profit >= 0
+}
+
+product blocks  { price 799  cost 480 }
+product puzzle  { price 349  cost 190 }
+product car     { price 249  cost 130 }
+
+offer PLAY25    { type automatic  give 25% off puzzle, car }
+offer TOY100    { type coupon     give 100 off cart  min cart 999 }
+offer PAY5      { type cashback   give 5%  funded by shop }

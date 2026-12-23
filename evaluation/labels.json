@@ -1,0 +1,122 @@
+{
+  "bags": {
+    "verdict": "SAFE",
+    "lowestProfit": "249.10",
+    "units": 1,
+    "ordersChecked": 112
+  },
+  "bakery": {
+    "verdict": "SAFE",
+    "lowestProfit": "17.00",
+    "units": 1,
+    "ordersChecked": 518
+  },
+  "books": {
+    "verdict": "SAFE",
+    "lowestProfit": "50.00",
+    "units": 1,
+    "ordersChecked": 1858
+  },
+  "cafe": {
+    "verdict": "SAFE",
+    "lowestProfit": "43.00",
+    "units": 1,
+    "ordersChecked": 2354
+  },
+  "electronics": {
+    "verdict": "SAFE",
+    "lowestProfit": "199.10",
+    "units": 1,
+    "ordersChecked": 148
+  },
+  "furniture": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-612.00",
+    "units": 1,
+    "ordersChecked": 188
+  },
+  "grocery": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-1.18",
+    "units": 5,
+    "ordersChecked": 1036
+  },
+  "gym": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-695.00",
+    "units": 1,
+    "ordersChecked": 40
+  },
+  "jewellery": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "48.00",
+    "units": 1,
+    "ordersChecked": 32
+  },
+  "mobile-covers": {
+    "verdict": "SAFE",
+    "lowestProfit": "56.55",
+    "units": 2,
+    "ordersChecked": 426
+  },
+  "pet-store": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-25.00",
+    "units": 1,
+    "ordersChecked": 624
+  },
+  "pharmacy": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-1.39",
+    "units": 1,
+    "ordersChecked": 538
+  },
+  "pizza": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-237.00",
+    "units": 4,
+    "ordersChecked": 916
+  },
+  "plants": {
+    "verdict": "SAFE",
+    "lowestProfit": "38.00",
+    "units": 1,
+    "ordersChecked": 1972
+  },
+  "salon": {
+    "verdict": "SAFE",
+    "lowestProfit": "60.00",
+    "units": 1,
+    "ordersChecked": 56
+  },
+  "saree": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-262.50",
+    "units": 1,
+    "ordersChecked": 56
+  },
+  "shoes": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-0.80",
+    "units": 1,
+    "ordersChecked": 176
+  },
+  "sports": {
+    "verdict": "UNSAFE",
+    "lowestProfit": "-41.75",
+    "units": 2,
+    "ordersChecked": 452
+  },
+  "stationery-shop": {
+    "verdict": "SAFE",
+    "lowestProfit": "2.66",
+    "units": 1,
+    "ordersChecked": 992
+  },
+  "toys": {
+    "verdict": "SAFE",
+    "lowestProfit": "47.42",
+    "units": 1,
+    "ordersChecked": 458
+  }
+}

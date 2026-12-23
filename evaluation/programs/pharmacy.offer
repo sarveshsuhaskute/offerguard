@@ -1,0 +1,12 @@
+shop "Care Pharmacy" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product vitamins   { price 480  cost 390 }
+product mask       { price 150  cost 85 }
+product sanitizer  { price 99  cost 62 }
+
+offer HEALTH12  { type automatic  give 12% off vitamins }
+offer CARE8     { type coupon     give 8% off cart  cap 60 }
+offer MASKS     { type automatic  buy 3 get 1 free on mask }

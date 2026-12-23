@@ -1,0 +1,12 @@
+shop "Volt Electronics" {
+  limit quantity 2 per product
+  require profit >= 0
+}
+
+product earphones  { price 1499  cost 1120 }
+product speaker    { price 2999  cost 2380 }
+product charger    { price 799  cost 520 }
+
+offer LAUNCH10  { type automatic  give 10% off cart  cap 400 }
+offer VOLT250   { type coupon     give 250 off cart  min cart 2500  not with LAUNCH10 }
+offer BANK5     { type cashback   give 5%  cap 200  funded by partner }
