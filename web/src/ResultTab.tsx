@@ -91,14 +91,16 @@ function Fixes({ fixes: { items, note }, onUseFix }: FixesProps) {
       <h2>Fixes</h2>
       {items.length > 0 && <p>Each fix was verified again and makes the program SAFE.</p>}
       <ol className="fixes">
-        {items.map(({ description, line, newLine, lowestProfit, source }) => (
-          <li key={description}>
+        {items.map(({ changes, lowestProfit, source }) => (
+          <li key={source}>
             <div className="fix-heading">
-              <span>{description}</span>
+              <span>{changes.map(({ description }) => description).join(", and ")}</span>
               <button onClick={() => onUseFix(source)}>Use this fix</button>
             </div>
             <ul className="source-lines">
-              <SourceLine line={line} text={newLine} />
+              {changes.map(({ description, line, newLine }) => (
+                <SourceLine key={description} line={line} text={newLine} />
+              ))}
             </ul>
             <p>Lowest profit: {lowestProfit} rupees</p>
           </li>

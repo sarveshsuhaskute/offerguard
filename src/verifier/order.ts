@@ -1,6 +1,6 @@
 // Turns an order found by Z3 into a step-by-step bill, using the IR evaluator.
 import { runSteps, type Order } from "../ir/evaluate.ts";
-import type { IrProgram, Step } from "../ir/ir.ts";
+import { comparisonsIn, type IrProgram, type Step } from "../ir/ir.ts";
 import type { Span } from "../diagnostics.ts";
 
 /** A product or offer, and where it is declared. */
@@ -96,5 +96,6 @@ function hasDates(ir: IrProgram, offerName: string): boolean {
   const ids = ir.offers.find(({ name }) => name === offerName)!.conditions;
   return ir.conditions
     .filter(({ id }) => ids.includes(id))
-    .some(({ anyOf }) => anyOf.some(({ left, right }) => left.kind === "day" || right.kind === "day"));
+    .flatMap(({ test }) => comparisonsIn(test))
+    .some(({ left, right }) => left.kind === "day" || right.kind === "day");
 }

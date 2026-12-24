@@ -29,9 +29,7 @@ function simplify(expr: Binary): Expr {
   const { op, left, right } = expr;
   switch (op) {
     case "add":
-      if (isConstant(left, 0n)) return right; // 0 + x is x
-      if (isConstant(right, 0n)) return left; // x + 0 is x
-      return expr;
+      return simplifyAddition(expr);
     case "sub":
       return isConstant(right, 0n) ? left : expr; // x - 0 is x
     case "percentOf":
@@ -41,6 +39,21 @@ function simplify(expr: Binary): Expr {
     default:
       return expr;
   }
+}
+
+function simplifyAddition(expr: Binary): Expr {
+  const { left, right } = expr;
+  if (isConstant(left, 0n)) return right; // 0 + x is x
+  if (isConstant(right, 0n)) return left; // x + 0 is x
+  // 2 + x is x + 2. With all constants on the right, they can be joined.
+  if (left.kind === "const") return simplifyAddition({ ...expr, left: right, right: left });
+  if (left.kind === "binary" && left.op === "add" && left.right.kind === "const") {
+    // (x + 2) + 3 is x + 5, and (x + 2) + y is (x + y) + 2
+    return right.kind === "const"
+      ? binary("add", left.left, foldConstants("add", left.right, right))
+      : binary("add", binary("add", left.left, right), left.right);
+  }
+  return expr;
 }
 
 function simplifyMultiplication(expr: Binary): Expr {

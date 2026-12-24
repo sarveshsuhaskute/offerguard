@@ -3,7 +3,7 @@
 // A correct program can never fail these checks. If one fails, the compiler itself has a
 // bug, so we throw an error instead of reporting a mistake in the program. The check runs
 // after lowering, and will run again after the optimizer.
-import type { Expr, IrProgram, ValueType } from "./ir.ts";
+import type { Expr, IrProgram, Test, ValueType } from "./ir.ts";
 
 export class IrError extends Error {}
 
@@ -15,7 +15,7 @@ export function checkIr(ir: IrProgram): void {
   const variables = new Set<string>();
 
   const requireType = (expr: Expr, expected: ValueType): void => {
-    const actual = typeOf(expr, products, variables);
+    const actual = findType(expr, products, variables);
     if (actual !== expected) throw new IrError(`expected ${expected}, but found ${actual}`);
   };
   const requireOffer = (name: string): void => {
@@ -27,12 +27,20 @@ export function checkIr(ir: IrProgram): void {
     variables.add(step.target);
   }
 
-  for (const { id, anyOf } of ir.conditions) {
-    if (anyOf.length === 0) throw new IrError(`condition ${id} is empty`);
-    for (const { left, right } of anyOf) {
-      requireType(right, typeOf(left, products, variables));
+  const checkTest = (test: Test): void => {
+    switch (test.kind) {
+      case "atLeast":
+        requireType(test.right, findType(test.left, products, variables));
+        return;
+      case "not":
+        checkTest(test.part);
+        return;
+      default:
+        if (test.parts.length === 0) throw new IrError(`"${test.kind}" has no parts`);
+        test.parts.forEach(checkTest);
     }
-  }
+  };
+  ir.conditions.forEach(({ test }) => checkTest(test));
   for (const offer of ir.offers) {
     for (const id of offer.conditions) {
       if (!conditions.has(id)) throw new IrError(`unknown condition ${id}`);
@@ -60,7 +68,7 @@ export function checkIr(ir: IrProgram): void {
 }
 
 /** Finds the type of an expression, given the products and variables that exist so far. */
-function typeOf(
+function findType(
   expr: Expr,
   products: ReadonlySet<string>,
   variables: ReadonlySet<string>,
@@ -77,8 +85,8 @@ function typeOf(
       if (!variables.has(expr.name)) throw new IrError(`${expr.name} is used before it is set`);
       return "money";
     case "binary": {
-      const left = typeOf(expr.left, products, variables);
-      const right = typeOf(expr.right, products, variables);
+      const left = findType(expr.left, products, variables);
+      const right = findType(expr.right, products, variables);
       const signature = `${left} ${expr.op} ${right}`;
       const result = RESULT_TYPES[signature];
       if (result === undefined) throw new IrError(`${signature} has no meaning`);

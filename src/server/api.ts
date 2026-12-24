@@ -2,6 +2,7 @@
 // JSON cannot hold bigint values.
 import type { Diagnostic } from "../diagnostics.ts";
 import type { PhaseOutput } from "../explain.ts";
+import type { ChangedLine } from "../fixes/suggest.ts";
 
 export interface CheckRequest {
   source: string;
@@ -37,7 +38,7 @@ export interface BillView {
 }
 
 export interface FixesView {
-  items: { description: string; line: number; newLine: string; lowestProfit: string; source: string }[];
+  items: { changes: ChangedLine[]; lowestProfit: string; source: string }[];
   /** Shown when there are no fixes, or when the search did not finish. */
   note: string | null;
 }

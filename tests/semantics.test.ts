@@ -159,9 +159,10 @@ describe("blocks and clauses", () => {
     expect(offerMistakes("type cashback give 5% off cart funded by shop")).toEqual([
       'cashback cannot have "off"',
     ]);
-    expect(offerMistakes("type cashback give 5 funded by shop")).toEqual([
-      "cashback must be a percentage",
+    expect(offerMistakes("type cashback give 5 cap 3 funded by shop")).toEqual([
+      "a cap is allowed only on a percentage",
     ]);
+    expect(offerMistakes("type cashback give 5 funded by shop")).toEqual([]);
     expect(offerMistakes("type cashback buy 1 get 1 free on tea funded by shop")).toEqual([
       'cashback cannot use "buy"',
     ]);

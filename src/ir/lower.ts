@@ -2,12 +2,13 @@
 //
 // Lowering is a direct translation of docs/semantics.md and does not try to be clever.
 // For example, it writes 2 + 1 for "buy 2 get 1". The optimizer simplifies that later.
-import type { Action, CheckedOffer, CheckedProgram } from "../semantics/checked.ts";
+import type {
+  Action, CheckedAmount, CheckedCondition, CheckedOffer, CheckedProgram,
+} from "../semantics/checked.ts";
 import { checkIr } from "./check.ts";
 import {
-  binary, constant, orderDay, quantityOf, sum, variable,
-  type Comparison, type Condition, type Conflict, type Expr, type IrOffer, type IrProgram,
-  type Step,
+  atLeast, binary, constant, orderDay, quantityOf, sum, variable,
+  type Condition, type Conflict, type Expr, type IrOffer, type IrProgram, type Step, type Test,
 } from "./ir.ts";
 
 export function lower(program: CheckedProgram): IrProgram {
@@ -42,14 +43,14 @@ function totalOf(program: CheckedProgram, field: "price" | "cost"): Expr {
   );
 }
 
-// Eligibility (rules E1 to E4)
+// Eligibility (rules E1 to E5)
 
 function lowerOffers(program: CheckedProgram): { offers: IrOffer[]; conditions: Condition[] } {
   const conditions: Condition[] = [];
   const offers = program.offers.map((offer): IrOffer => {
-    const ids = eligibility(offer).map((anyOf) => {
+    const ids = eligibility(offer).map((test) => {
       const id = `c${conditions.length + 1}`;
-      conditions.push({ id, anyOf });
+      conditions.push({ id, test });
       return id;
     });
     return {
@@ -62,25 +63,74 @@ function lowerOffers(program: CheckedProgram): { offers: IrOffer[]; conditions: 
   return { offers, conditions };
 }
 
-/** All of the returned conditions must hold. Each one is a list of alternatives. */
-function eligibility({ starts, ends, minCart, action }: CheckedOffer): Comparison[][] {
-  const conditions: Comparison[][] = [];
+/** All of the returned conditions must hold. */
+function eligibility({ starts, ends, minCart, when, action }: CheckedOffer): Test[] {
+  const conditions: Test[] = [];
   if (starts !== null) {
-    conditions.push([{ left: orderDay, right: constant("day", starts) }]);
+    conditions.push(atLeast(orderDay, constant("day", starts)));
   }
   if (ends !== null) {
-    conditions.push([{ left: constant("day", ends), right: orderDay }]);
+    conditions.push(atLeast(constant("day", ends), orderDay));
   }
   if (minCart !== null) {
-    conditions.push([{ left: variable("subtotal"), right: constant("money", minCart) }]);
+    conditions.push(atLeast(variable("subtotal"), constant("money", minCart)));
+  }
+  if (when !== null) {
+    conditions.push(lowerCondition(when));
   }
   if ("products" in action) {
     const needed = action.kind === "buyGet" ? groupSize(action) : constant("quantity", 1n);
-    conditions.push(
-      action.products.map((product) => ({ left: quantityOf(product), right: needed })),
-    );
+    conditions.push({
+      kind: "or",
+      parts: action.products.map((product) => atLeast(quantityOf(product), needed)),
+    });
   }
   return conditions;
+}
+
+function lowerCondition(condition: CheckedCondition): Test {
+  switch (condition.kind) {
+    case "or":
+    case "and":
+      return {
+        kind: condition.kind,
+        parts: [lowerCondition(condition.left), lowerCondition(condition.right)],
+      };
+    case "not":
+      return { kind: "not", part: lowerCondition(condition.operand) };
+    case "comparison": {
+      const { operator, type } = condition;
+      const left = lowerAmount(condition.left, type);
+      const right = lowerAmount(condition.right, type);
+      // The smallest step is one paisa or one unit, so a > b means a >= b + 1.
+      const plusOne = (amount: Expr): Expr => binary("add", amount, constant(type, 1n));
+      switch (operator) {
+        case ">=":
+          return atLeast(left, right);
+        case "<=":
+          return atLeast(right, left);
+        case ">":
+          return atLeast(left, plusOne(right));
+        case "<":
+          return atLeast(right, plusOne(left));
+        case "=":
+          return { kind: "and", parts: [atLeast(left, right), atLeast(right, left)] };
+      }
+    }
+  }
+}
+
+function lowerAmount(amount: CheckedAmount, type: "money" | "quantity"): Expr {
+  switch (amount.kind) {
+    case "constant":
+      return constant(type, amount.value);
+    case "cart":
+      return variable("subtotal");
+    case "quantity":
+      return quantityOf(amount.product);
+    case "sum":
+      return binary("add", lowerAmount(amount.left, type), lowerAmount(amount.right, type));
+  }
 }
 
 type BuyGet = Extract<Action, { kind: "buyGet" }>;
@@ -132,6 +182,7 @@ function stageOf(action: Action): 1 | 2 | 3 | 4 {
     case "moneyOffCart":
       return 3;
     case "cashback":
+    case "moneyCashback":
       return 4;
   }
 }
@@ -197,8 +248,11 @@ const cashbackOf = (offer: string): string => `cashback.${offer}`;
 
 /** Rule B6. */
 function lowerCashback({ name, action, cap }: CheckedOffer): Step[] {
-  if (action.kind !== "cashback") return [];
-  const amount = percentWithCap("paid", action.percent, cap);
+  if (!("funder" in action)) return [];
+  const amount =
+    action.kind === "cashback"
+      ? percentWithCap("paid", action.percent, cap)
+      : binary("min", constant("money", action.amount), variable("paid"));
   return [
     { kind: "cashback", offer: name, funder: action.funder, amount, result: cashbackOf(name) },
   ];
@@ -214,7 +268,7 @@ function lowerResults(cashbackOffers: CheckedOffer[]): Step[] {
   const fundedBy = (funder: string): Expr =>
     sum(
       cashbackOffers
-        .filter(({ action }) => action.kind === "cashback" && action.funder === funder)
+        .filter(({ action }) => "funder" in action && action.funder === funder)
         .map(({ name }) => variable(cashbackOf(name))),
     );
   const set = (target: string, value: Expr): Step => ({ kind: "set", target, value });

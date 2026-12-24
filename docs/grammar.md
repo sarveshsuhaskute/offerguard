@@ -11,12 +11,13 @@ recursive-descent parser: each rule below becomes one function.
 | `NUMBER` | digits, optionally `.` and more digits  | `5`, `1000`, `99.50` |
 | `DATE`   | 4 digits `-` 2 digits `-` 2 digits      | `2027-01-31`         |
 | `STRING` | text in double quotes, on one line      | `"Campus Tees"`      |
-| symbols  | `{` `}` `,` `%` `>=`                    |                      |
+| symbols  | `{` `}` `(` `)` `,` `%` `+` `>=` `<=` `>` `<` `=` |            |
 | keywords | listed below                            |                      |
 
 - Spaces, tabs and line breaks only separate tokens.
 - A comment starts with `//` and runs to the end of the line.
-- The lexer always takes the longest token that fits, so `2027-01-31` is one `DATE`.
+- The lexer always takes the longest token that fits, so `2027-01-31` is one `DATE` and
+  `>=` is one symbol.
 - Names and keywords are case-sensitive. Keywords are lower case and cannot be names.
 - The language has no minus sign, so `-` appears only inside a `DATE`.
 - The lexer checks only the shape of a date. Semantic analysis rejects `2027-02-30`.
@@ -30,6 +31,7 @@ price cost
 type automatic coupon cashback
 give off cart buy get free on
 funded by partner min cap starts ends not with
+when and or
 ```
 
 ## Grammar rules
@@ -52,7 +54,8 @@ productClause = "price" NUMBER
 
 offerBlock    = "offer" NAME "{" { offerClause } "}" ;
 offerClause   = typeClause | giveClause | buyClause | fundedClause | minClause
-              | capClause | startsClause | endsClause | notWithClause ;
+              | capClause | startsClause | endsClause | notWithClause
+              | whenClause ;
 typeClause    = "type" ( "automatic" | "coupon" | "cashback" ) ;
 giveClause    = "give" NUMBER [ "%" ] [ "off" ( "cart" | nameList ) ] ;
 buyClause     = "buy" NUMBER "get" NUMBER "free" "on" nameList ;
@@ -64,7 +67,55 @@ endsClause    = "ends" DATE ;
 notWithClause = "not" "with" nameList ;
 
 nameList      = NAME { "," NAME } ;
+
+whenClause    = "when" expression ;
+expression    = conjunction { "or" conjunction } ;
+conjunction   = negation { "and" negation } ;
+negation      = "not" negation | comparison ;
+comparison    = sum [ ( ">=" | "<=" | ">" | "<" | "=" ) sum ] ;
+sum           = operand { "+" operand } ;
+operand       = NUMBER | "cart" | "quantity" NAME | "(" expression ")" ;
 ```
+
+## Nested conditions
+
+The rules from `expression` to `operand` form a ladder, with one step for each level of
+precedence. Operators lower on the ladder hold tighter and end up deeper in the tree:
+
+| Level      | Operators                     | Groups                                 |
+| ---------- | ----------------------------- | -------------------------------------- |
+| loosest    | `or`                          | from the left                          |
+|            | `and`                         | from the left                          |
+|            | `not`                         | before its operand                     |
+|            | `>=` `<=` `>` `<` `=`         | cannot be chained                      |
+| tightest   | `+`                           | from the left                          |
+
+`when (cart >= 2500 and quantity shirt >= 2) or quantity mug >= 3` gives this tree:
+
+```text
+or
+  and
+    >=
+      cart
+      2500
+    >=
+      quantity shirt
+      2
+  >=
+    quantity mug
+    3
+```
+
+Brackets are not in the tree. They have already decided its shape.
+
+**Why this needs a real parser.** `operand` contains `"(" expression ")"`, so the rules are
+recursive, and brackets can be nested to any depth. Matching them needs a memory that can
+grow. A regular expression or a finite automaton has no such memory, so OfferLang is not a
+regular language. In a recursive-descent parser, the call stack is that memory: every open
+bracket is one unfinished call of `parseExpression`.
+
+The parser refuses conditions with more than 500 operands, brackets and `not` operators, so
+that a strange program cannot overflow the call stack.
 
 ## Why one token of lookahead is enough
 
@@ -79,8 +130,12 @@ The grammar is LL(1): the parser never has to guess and go back.
   so no product can have that name.
 - A `nameList` continues only if the next token is a comma. A clause never starts with
   a comma.
+- Inside a condition, `not`, `(`, a number, `cart` and `quantity` each start a different
+  rule. After a complete condition, `not` can only start a `not with` clause, because the
+  operator `not` never comes after its operand.
 - There is no left recursion, so no function calls itself without first reading a
-  token.
+  token. A left-recursive rule such as `expression = expression "or" conjunction` would
+  call itself forever. We use a loop instead, and build the tree from the left.
 
 ## Mistakes in the source
 
@@ -95,7 +150,6 @@ what was meant, so that the parser does not report the same mistake again.
 | `1,000`           | numbers are written without commas   | `NUMBER` 1000      |
 | `31-1-2027`       | this is not a date                   | `DATE`             |
 | `"Campus Tees {`  | this text has no closing quote       | `STRING`, then `{` |
-| `>`               | unexpected `>`                       | `>=`               |
 | other characters  | unexpected character                 | none               |
 
 **In the parser.** The parser uses panic-mode recovery:
@@ -109,7 +163,8 @@ what was meant, so that the parser does not report the same mistake again.
 `shop` and `product` also appear inside clauses, in `funded by shop` and `per product`.
 While skipping, the parser therefore treats them as the start of a block only if a title or
 name follows. Looking at a second token is needed only to recover from mistakes. It is never
-needed to parse a correct program.
+needed to parse a correct program. In the same way, `not` counts as the start of a clause
+only if `with` follows, because otherwise it belongs to a condition.
 
 ## What the grammar does not check
 
@@ -122,5 +177,6 @@ the grammar small and gives clearer messages than "unexpected token".
 - A percentage that is not from 1 to 100
 - Clauses that do not fit together, such as `cap` on a flat discount, or cashback with
   `off cart`
+- Conditions with wrong types, such as `cart >= quantity shirt` or `cart and 5`
 - Unknown or duplicate names, impossible dates, and `ends` before `starts`
 - An offer that is `not with` itself

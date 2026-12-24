@@ -1,6 +1,6 @@
 // Prints the IR as text, for `offerguard explain` and for tests.
 import { day, formatDay, formatMoney, money } from "../semantics/values.ts";
-import type { Comparison, Condition, Expr, IrProgram, Operator, Step, ValueType } from "./ir.ts";
+import type { Expr, IrProgram, Operator, Step, Test, ValueType } from "./ir.ts";
 
 export function printIr(ir: IrProgram): string {
   const sections: [string, string[]][] = [
@@ -15,7 +15,7 @@ export function printIr(ir: IrProgram): string {
     ["setup", ir.setup.map(printStep)],
     [
       "conditions",
-      ir.conditions.map((condition) => `${condition.id}: ${printCondition(condition)}`),
+      ir.conditions.map((condition) => `${condition.id}: ${printTest(condition.test)}`),
     ],
     [
       "offers",
@@ -47,13 +47,22 @@ function withoutOuterBrackets(text: string): string {
   return text.startsWith("(") ? text.slice(1, -1) : text;
 }
 
-/** The condition without its id. Equal conditions give equal text. */
-export function printCondition({ anyOf }: Condition): string {
-  return anyOf.map(printComparison).join(" or ");
+/** Equal conditions give equal text. */
+export function printTest(test: Test): string {
+  switch (test.kind) {
+    case "atLeast":
+      return `${printExpr(test.left)} >= ${printExpr(test.right)}`;
+    case "not":
+      return `not (${printTest(test.part)})`;
+    default:
+      return test.parts.map(printPart).join(` ${test.kind} `);
+  }
 }
 
-function printComparison({ left, right }: Comparison): string {
-  return `${printExpr(left)} >= ${printExpr(right)}`;
+/** A part of "and" or "or", with brackets if it is itself one of the two. */
+function printPart(part: Test): string {
+  const text = printTest(part);
+  return part.kind === "and" || part.kind === "or" ? `(${text})` : text;
 }
 
 export function printExpr(expr: Expr): string {

@@ -16,8 +16,18 @@ in `docs/optimizer.md`.
 | `conflicts`  | Pairs of offers that cannot be used together                       |
 | `steps`      | Pricing steps, run once for each combination of offers             |
 
-A condition is one or more `>=` comparisons joined by *or*. An offer needs *all* of its
-conditions.
+A condition is a tree of `and`, `or` and `not` with `>=` comparisons at the ends. An offer
+needs *all* of its conditions. The other comparisons are translated, because all values are
+whole numbers of paise or units:
+
+| Source   | IR                       |
+| -------- | ------------------------ |
+| `a <= b` | `b >= a`                 |
+| `a > b`  | `a >= b + 1`             |
+| `a < b`  | `b >= a + 1`             |
+| `a = b`  | `a >= b and b >= a`      |
+
+For money, `+ 1` adds one paisa, so `cart > 999` becomes `subtotal >= 999.01`.
 
 ## The three kinds of step
 

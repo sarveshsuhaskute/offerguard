@@ -1,25 +1,19 @@
 // Range analysis: the lowest and highest value that an expression can have.
 //
 // The ranges may be wider than what really happens, but never narrower. If we say that a
-// condition can never be true, that is therefore certain.
-import type { Comparison, Condition, Expr, IrProgram } from "../ir/ir.ts";
+// comparison can never be true, that is therefore certain.
+import type { Comparison, Expr, IrProgram } from "../ir/ir.ts";
 
 export interface Range {
   low: bigint;
   high: bigint;
 }
 
-/** "sometimes" also covers conditions that we cannot decide, such as those about dates. */
+/** "sometimes" also covers comparisons that we cannot decide, such as those about dates. */
 export type Truth = "always" | "never" | "sometimes";
 
-/** Decides whether a condition depends on the order at all. */
-export function truthOf(condition: Condition, ir: IrProgram): Truth {
-  const truths = condition.anyOf.map((comparison) => comparisonTruth(comparison, ir));
-  if (truths.includes("always")) return "always";
-  return truths.every((truth) => truth === "never") ? "never" : "sometimes";
-}
-
-function comparisonTruth({ left, right }: Comparison, ir: IrProgram): Truth {
+/** Decides whether a comparison depends on the order at all. */
+export function comparisonTruth({ left, right }: Comparison, ir: IrProgram): Truth {
   const a = rangeOf(left, ir);
   const b = rangeOf(right, ir);
   if (a === null || b === null) return "sometimes";

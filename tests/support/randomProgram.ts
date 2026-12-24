@@ -46,7 +46,8 @@ function randomClauses(
   const clauses = [`type ${type}`];
 
   if (type === "cashback") {
-    clauses.push(`give ${percent}%${cap} funded by ${random.pick(["shop", "partner"])}`);
+    const amount = random.chance(0.7) ? `${percent}%${cap}` : random.money(1, 120);
+    clauses.push(`give ${amount} funded by ${random.pick(["shop", "partner"])}`);
   } else {
     clauses.push(
       random.pick([
@@ -66,6 +67,7 @@ function randomClauses(
     const minimum = random.pick([random.pick(prices), random.money(1, 500), "0"]);
     clauses.push(`min cart ${minimum}`);
   }
+  if (random.chance(0.4)) clauses.push(`when ${randomCondition(random, products, prices, 3)}`);
   // Start dates are on or before 15 January and end dates on or after it.
   if (random.chance(0.3)) clauses.push(`starts 2027-01-${random.twoDigits(1, 15)}`);
   if (random.chance(0.3)) clauses.push(`ends 2027-01-${random.twoDigits(15, 31)}`);
@@ -74,6 +76,36 @@ function randomClauses(
     clauses.push(`not with ${random.some(others).join(", ")}`);
   }
   return clauses.join("  ");
+}
+
+/** A random tree with brackets around some of its parts. `depth` limits its size. */
+function randomCondition(
+  random: Random,
+  products: string[],
+  prices: string[],
+  depth: number,
+): string {
+  const smaller = (): string => randomCondition(random, products, prices, depth - 1);
+  if (depth > 0 && random.chance(0.6)) {
+    return random.pick([
+      () => `${smaller()} and ${smaller()}`,
+      () => `${smaller()} or ${smaller()}`,
+      () => `not ${smaller()}`,
+      () => `(${smaller()})`,
+      () => `not (${smaller()})`,
+    ])();
+  }
+  const units = (): string => `quantity ${random.pick(products)}`;
+  const operator = random.pick([">=", "<=", ">", "<", "="]);
+  return random.pick([
+    // Exact prices and small counts often equal the real value, which tests the limits.
+    () => `cart ${operator} ${random.pick(prices)}`,
+    () => `${random.money(0, 400)} ${operator} cart`,
+    () => `${units()} ${operator} ${random.whole(0, 3)}`,
+    () => `${units()} + ${units()} ${operator} ${random.whole(0, 4)}`,
+    () => `${units()} + 1 ${operator} ${units()}`,
+    () => `cart + ${random.money(0, 90)} ${operator} ${random.money(0, 400)} + 10`,
+  ])();
 }
 
 /** Random choices from the "mulberry32" generator, which is small and repeatable. */

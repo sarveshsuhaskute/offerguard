@@ -22,6 +22,8 @@ The generated file exports two functions:
 IR names such as `line.pen` become `line$pen`, because TypeScript does not allow a dot in a
 name. OfferLang names cannot contain `$`, so two names can never clash.
 
+There is also a native back end that writes ARM64 assembly. See `docs/native.md`.
+
 ## The brute-force checker
 
 `src/bruteforce/bruteforce.ts` tries every cart, every important date and every allowed

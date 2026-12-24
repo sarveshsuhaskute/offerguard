@@ -89,4 +89,29 @@ export type OfferClause =
   | { kind: "cap"; value: NumberNode; span: Span }
   | { kind: "starts"; date: DateNode; span: Span }
   | { kind: "ends"; date: DateNode; span: Span }
-  | { kind: "notWith"; offers: NameNode[]; span: Span };
+  | { kind: "notWith"; offers: NameNode[]; span: Span }
+  | { kind: "when"; condition: ExpressionNode; span: Span };
+
+// Expressions, used after "when"
+
+export type ComparisonOperator = ">=" | "<=" | ">" | "<" | "=";
+
+/**
+ * One type covers conditions and amounts, so the tree can hold something like `cart and 5`.
+ * The grammar allows it, and semantic analysis rejects it with a clear message.
+ */
+export type ExpressionNode =
+  | { kind: "or"; left: ExpressionNode; right: ExpressionNode; span: Span }
+  | { kind: "and"; left: ExpressionNode; right: ExpressionNode; span: Span }
+  | { kind: "not"; operand: ExpressionNode; span: Span }
+  | {
+      kind: "comparison";
+      operator: ComparisonOperator;
+      left: ExpressionNode;
+      right: ExpressionNode;
+      span: Span;
+    }
+  | { kind: "sum"; left: ExpressionNode; right: ExpressionNode; span: Span }
+  | { kind: "number"; text: string; span: Span }
+  | { kind: "cart"; span: Span }
+  | { kind: "quantity"; product: NameNode; span: Span };

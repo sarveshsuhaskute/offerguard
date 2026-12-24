@@ -34,7 +34,8 @@ test("an unsafe program gets a bill, the responsible lines and fixes", async () 
   const { mistakes, phases, result } = await check(readExample("01-campus-tees.offer"));
   expect(mistakes).toEqual([]);
   expect(phases.map(({ title }) => title)).toEqual([
-    "Tokens", "AST", "Symbol table", "IR", "Optimized IR", "Generated code",
+    "Tokens", "AST", "Symbol table", "IR", "Optimized IR", "Generated code", "Three-address code",
+    "ARM64 assembly",
   ]);
   expect(result).toMatchObject({ verdict: "UNSAFE", lowestProfit: "-115.00" });
   expect(result?.bill?.rows.at(-1)).toEqual({

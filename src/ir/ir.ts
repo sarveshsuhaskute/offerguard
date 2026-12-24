@@ -45,10 +45,18 @@ export interface Comparison {
   right: Expr;
 }
 
-/** True when at least one of the comparisons is true. */
+/**
+ * A condition as a tree. Every comparison is written with >=. This is enough, because all
+ * values are whole numbers: a > b is the same as a >= b + 1.
+ */
+export type Test =
+  | ({ kind: "atLeast" } & Comparison)
+  | { kind: "and" | "or"; parts: Test[] }
+  | { kind: "not"; part: Test };
+
 export interface Condition {
   id: string;
-  anyOf: Comparison[];
+  test: Test;
 }
 
 export interface IrOffer {
@@ -92,6 +100,37 @@ export const binary = (op: Operator, left: Expr, right: Expr): Expr => ({
   left,
   right,
 });
+
+export const atLeast = (left: Expr, right: Expr): Test => ({ kind: "atLeast", left, right });
+
+/** All the comparisons in a tree, from left to right. */
+export function comparisonsIn(test: Test): Comparison[] {
+  switch (test.kind) {
+    case "atLeast":
+      return [test];
+    case "not":
+      return comparisonsIn(test.part);
+    default:
+      return test.parts.flatMap(comparisonsIn);
+  }
+}
+
+/** The type of an expression that has passed the type checker in check.ts. */
+export function typeOf(expr: Expr): ValueType {
+  switch (expr.kind) {
+    case "const":
+      return expr.type;
+    case "quantity":
+      return "quantity";
+    case "day":
+      return "day";
+    case "var":
+      return "money";
+    case "binary":
+      // Only "quantity * money" mixes types, and it gives money.
+      return typeOf(expr.left) === "money" ? "money" : typeOf(expr.right);
+  }
+}
 
 /** Adds up a list of amounts of money. An empty list gives 0. */
 export function sum(amounts: Expr[]): Expr {

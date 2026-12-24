@@ -15,6 +15,7 @@ import { closestWord } from "../suggest.ts";
 import type {
   Action, CheckedOffer, CheckedProduct, CheckedProgram, SymbolEntry, SymbolTable,
 } from "./checked.ts";
+import { checkCondition } from "./conditions.ts";
 import {
   money, parseDay, parseMoney, parsePercent, parseQuantity, quantity,
   type Day, type Money, type Percent, type Quantity,
@@ -203,6 +204,7 @@ class Analyzer {
     const starts = this.findClause(clauses, "starts");
     const ends = this.findClause(clauses, "ends");
     const notWith = this.findClause(clauses, "notWith");
+    const when = this.findClause(clauses, "when");
 
     // Every part is checked, even after a mistake, so that one run finds all of them.
     let action: Action | null = null;
@@ -233,6 +235,13 @@ class Analyzer {
       this.report("this offer ends before it starts", ends.date.span);
     }
 
+    const condition =
+      when &&
+      checkCondition(when.condition, {
+        resolveProduct: (name) => this.resolve(name, "product"),
+        report: (message, span, hint) => this.report(message, span, hint),
+      });
+
     const excluded = notWith === null ? [] : this.checkNotWith(name, notWith.offers);
 
     if (type === null || action === null) return null;
@@ -244,6 +253,7 @@ class Analyzer {
       minCart: minAmount,
       starts: firstDay,
       ends: lastDay,
+      when: condition,
       notWith: excluded,
       span: block.span,
     };
@@ -300,7 +310,7 @@ class Analyzer {
       : { kind: "moneyOffProducts", amount, products };
   }
 
-  /** The action of a cashback offer: "give P%" and "funded by ..." (rules O4 and O5). */
+  /** The action of a cashback offer: "give P%" or "give M", and "funded by ..." (rules O4 and O5). */
   private checkCashback(
     block: OfferBlock,
     give: GiveClause | null,
@@ -316,7 +326,7 @@ class Analyzer {
       );
     }
     if (buy !== null) {
-      this.report('cashback cannot use "buy"', buy.span, "write a percentage, such as: give 10%");
+      this.report('cashback cannot use "buy"', buy.span, "write an amount, such as: give 10%");
     }
     if (give === null) {
       if (buy === null) {
@@ -332,12 +342,13 @@ class Analyzer {
       this.report(
         'cashback cannot have "off"',
         give.target.span,
-        "cashback is always a percentage of the whole amount paid",
+        "cashback is always calculated on the whole amount paid",
       );
     }
     if (give.unit === "money") {
-      this.report("cashback must be a percentage", give.value.span);
-      return null;
+      const amount = this.checkMoneyAboveZero(give.value);
+      if (amount === null || funded === null) return null;
+      return { kind: "moneyCashback", amount, funder: funded.by };
     }
     const percent = this.checkPercent(give.value);
     if (percent === null || funded === null) return null;

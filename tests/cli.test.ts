@@ -1,9 +1,10 @@
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, test } from "vitest";
+import { canRunNative } from "./support/nativeRunner.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const folder = mkdtempSync(join(tmpdir(), "offerguard-"));
@@ -74,9 +75,20 @@ describe.concurrent("offerguard", () => {
     expect(existsSync(join(out, "checkout.ts"))).toBe(true);
   });
 
+  test("build --native: the C demo runs on this computer", { skip: !canRunNative }, async () => {
+    const out = join(folder, "native");
+    const { code } = await offerguard("build", SAFE_FILE, "--native", "--out", out);
+    expect(code).toBe(0);
+    execFileSync("clang", ["-Wall", "-Werror", "checkout.s", "demo.c", "-o", "demo"], { cwd: out });
+    const result = execFileSync(join(out, "demo"), ["2"], { encoding: "utf8" });
+    // The demo uses all three eligible offers: 2000 - 400 - 150 = 1450.
+    expect(result).toMatch(/paid +145000\n/);
+  });
+
   test("explain: shows the output of every phase", async () => {
     const { output } = await offerguard("explain", SAFE_FILE);
-    const headings = ["TOKENS", "AST", "SYMBOL TABLE", "IR", "OPTIMIZED IR", "GENERATED CODE", "VERIFIER"];
+    const headings = ["TOKENS", "AST", "SYMBOL TABLE", "IR", "OPTIMIZED IR", "GENERATED CODE",
+      "THREE-ADDRESS CODE", "ARM64 ASSEMBLY", "VERIFIER"];
     const positions = headings.map((heading) => output.indexOf(`\n${heading}\n`));
     expect(positions).toEqual(positions.toSorted((a, b) => a - b));
     expect(positions).not.toContain(-1);

@@ -30,7 +30,10 @@ async function checkedFixes(source: string): Promise<Suggestions> {
 }
 
 const describeFixes = ({ fixes }: Suggestions): [string, bigint][] =>
-  fixes.map(({ description, lowestProfit }) => [description, lowestProfit]);
+  fixes.map(({ changes, lowestProfit }) => [
+    changes.map(({ description }) => description).join(", and "),
+    lowestProfit,
+  ]);
 
 test("Campus Tees gets the fix from the project brief first", async () => {
   const suggestions = await checkedFixes(readExample("01-campus-tees.offer"));
@@ -40,8 +43,8 @@ test("Campus Tees gets the fix from the project brief first", async () => {
     ["lower SALE20 from 20% to 7%", 200n],
     ["lower WELCOME from 150 rupees to 22 rupees", 20n],
   ]);
-  expect(suggestions.fixes[0]?.line).toBe(10);
-  expect(suggestions.fixes[0]?.newLine).toBe(
+  expect(suggestions.fixes[0]?.changes[0]?.line).toBe(10);
+  expect(suggestions.fixes[0]?.changes[0]?.newLine).toBe(
     "offer WELCOME   { type coupon     give 150 off cart  not with SALE20 }",
   );
 });
@@ -58,6 +61,28 @@ test("a minimum cart value is suggested when larger carts are safe", async () =>
   ]);
 });
 
+test("several changes are combined if one is not enough", async () => {
+  // BIG loses money alone, and MID and LOW lose money together.
+  const source = `
+    shop "S" { limit quantity 2 per product }
+    product mug { price 1000 cost 700 }
+    offer BIG { type automatic give 50% off cart }
+    offer MID { type automatic give 20% off cart }
+    offer LOW { type automatic give 20% off cart }`;
+  const { fixes } = await checkedFixes(source);
+  expect(fixes).toHaveLength(1);
+  const { changes, source: fixed } = fixes[0]!;
+  expect(changes.length).toBeGreaterThan(1);
+  // Every change is needed: taking the original line back makes the program unsafe again.
+  const original = source.split("\n");
+  for (const { line } of changes) {
+    const lines = fixed.split("\n");
+    lines[line - 1] = original[line - 1]!;
+    if (lines.join("\n") === fixed) continue;
+    expect(bruteForce(compile(lines.join("\n")).checked!).verdict).toBe("UNSAFE");
+  }
+});
+
 test("existing clauses are changed instead of repeated, and comments are kept", async () => {
   const source = `shop "S" { limit quantity 3 per product }
 product mug { price 300 cost 200 }
@@ -70,7 +95,7 @@ offer B {
 }
 offer C { type automatic give 5 off cart }`;
   const { fixes } = await checkedFixes(source);
-  expect(fixes.map(({ line, newLine }) => [line, newLine])).toEqual([
+  expect(fixes.map(({ changes }) => [changes[0]!.line, changes[0]!.newLine])).toEqual([
     [8, "not with C, A            // C is too much"],
     [3, "offer A { type automatic give 6% off cart }"],
     [6, "give 70 off cart   // our best coupon"],

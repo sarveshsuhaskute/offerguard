@@ -2,7 +2,12 @@
 // `offerguard explain` and the second tab of the web page both use this.
 import { generateCheckout } from "./codegen/checkout.ts";
 import type { Compilation } from "./compile.ts";
+import type { IrProgram } from "./ir/ir.ts";
 import { printIr } from "./ir/print.ts";
+import { countInstructions } from "./native/improve.ts";
+import { generateNative, type NativeCode } from "./native/native.ts";
+import { NativeLimitError } from "./native/sizes.ts";
+import { printTac } from "./native/tac.ts";
 import { printAst } from "./parser/print.ts";
 
 export interface PhaseOutput {
@@ -67,7 +72,36 @@ export function explainPhases(compilation: Compilation): PhaseOutput[] {
         summary: "The code generator writes the checkout in TypeScript.",
         text: generateCheckout(optimized.ir),
       },
+      ...explainNative(optimized.ir),
     );
   }
   return phases;
+}
+
+function explainNative(ir: IrProgram): PhaseOutput[] {
+  let native: NativeCode;
+  try {
+    native = generateNative(ir);
+  } catch (error) {
+    if (!(error instanceof NativeLimitError)) throw error;
+    const text = `No native code: ${error.message}`;
+    return [{ title: "ARM64 assembly", summary: "The native back end.", text }];
+  }
+  return [
+    {
+      title: "Three-address code",
+      summary: "The native back end splits the pricing steps into basic blocks and shortens them.",
+      text: native.functions
+        .map(({ before, after }) => {
+          const counts = `${countInstructions(before)} instructions before improving, ${countInstructions(after)} after`;
+          return `${printTac(after)}\n(${counts})`;
+        })
+        .join("\n\n"),
+    },
+    {
+      title: "ARM64 assembly",
+      summary: "Each value gets a real register, and each instruction becomes machine code.",
+      text: native.assembly,
+    },
+  ];
 }

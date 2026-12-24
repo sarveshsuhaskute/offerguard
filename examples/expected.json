@@ -155,5 +155,18 @@
     "shopCashback": {},
     "totalCost": 44000,
     "lowestProfit": -4000
+  },
+  "11-bundle-deals.offer": {
+    "verdict": "SAFE",
+    "requiredProfit": 0,
+    "cart": {
+      "hat": 1
+    },
+    "subtotal": 25000,
+    "discounts": {},
+    "amountPaid": 25000,
+    "shopCashback": {},
+    "totalCost": 15000,
+    "lowestProfit": 10000
   }
 }

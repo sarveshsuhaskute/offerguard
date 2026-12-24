@@ -60,13 +60,11 @@ export function formatSuggestions(
   const lines =
     fixes.length > 0
       ? ["Fixes (each one was verified again, and makes the program SAFE):"]
-      : ["No single change to one offer was found that makes this program safe."];
-  fixes.forEach(({ description, line, newLine, lowestProfit }, i) => {
-    lines.push(
-      `  ${i + 1}. ${description}`,
-      `     line ${line}: ${newLine}`,
-      `     lowest profit: ${rupees(lowestProfit)}`,
-    );
+      : ["No fix was found. The offers may need larger changes."];
+  fixes.forEach(({ changes, lowestProfit }, i) => {
+    lines.push(`  ${i + 1}. ${changes.map(({ description }) => description).join(", and\n     ")}`);
+    for (const { line, newLine } of changes) lines.push(`     line ${line}: ${newLine}`);
+    lines.push(`     lowest profit: ${rupees(lowestProfit)}`);
   });
   if (!isComplete) lines.push("Time ran out, so other fixes may exist.");
   return lines.join("\n");

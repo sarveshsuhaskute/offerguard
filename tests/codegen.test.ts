@@ -92,16 +92,21 @@ describe("generated checkout against brute force", () => {
     ["coupon limit ignored", "COUPON_LIMIT = 1", "COUPON_LIMIT = 9"],
     ["not with ignored", " && !hasConflict", ""],
     ["cashback on the wrong amount", "percentOf(paid,", "percentOf(subtotal,"],
+    ["when condition not inclusive", "quantity$jar >= 2n", "quantity$jar > 2n"],
+    ["and taken for or", "150_01n && quantity$pen", "150_01n || quantity$pen"],
     ["ties decided the wrong way", "return inA;", "return inB;"],
   ])("a planted mistake is noticed: %s", async (_name, correct, wrong) => {
     const source = `
       shop "S" { limit quantity 2 per product }
       product pen { price 99.99 cost 50 }
+      product jar { price 10 cost 5 }
       offer A { type automatic give 15% off cart min cart 99.99 }
       offer B { type coupon    give 5 off cart   ends 2027-01-31 }
       offer C { type coupon    give 5 off pen }
       offer D { type cashback  give 7% funded by shop not with A }
-      offer E { type coupon    give 5 off cart   ends 2027-01-31 }`; // always ties with B
+      offer E { type coupon    give 5 off cart   ends 2027-01-31 } // always ties with B
+      offer F { type automatic give 9 off cart
+                when (cart > 150 and quantity pen >= 1) or quantity jar >= 2 }`;
     const code = generate(source);
     expect(code).toContain(correct);
     expect((await countDifferences(source, code)).differences).toBe(0);

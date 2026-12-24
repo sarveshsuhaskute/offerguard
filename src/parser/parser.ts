@@ -9,7 +9,7 @@
 import type { Diagnostic, Span } from "../diagnostics.ts";
 import { isKeyword, type Keyword, type Token, type TokenKind } from "../lexer/tokens.ts";
 import type {
-  DateNode, NameNode, NumberNode, OfferBlock, OfferClause, ProductBlock, ProductClause,
+  DateNode, ExpressionNode, NameNode, NumberNode, OfferBlock, OfferClause, ProductBlock, ProductClause,
   Program, ShopBlock, ShopClause, Target,
 } from "./ast.ts";
 import { closestWord } from "../suggest.ts";
@@ -29,8 +29,13 @@ const BLOCK_STARTS = ["shop", "product", "offer"] as const;
 const SHOP_CLAUSES = ["limit", "require"] as const;
 const PRODUCT_CLAUSES = ["price", "cost"] as const;
 const OFFER_CLAUSES = [
-  "type", "give", "buy", "funded", "min", "cap", "starts", "ends", "not",
+  "type", "give", "buy", "funded", "min", "cap", "starts", "ends", "not", "when",
 ] as const;
+
+const COMPARISONS = [">=", "<=", ">", "<", "="] as const;
+
+/** Longer conditions are refused, so that no program can overflow the call stack. */
+const MAX_CONDITION_SIZE = 500;
 
 /** Thrown inside the parser to abandon the current clause. It never leaves the parser. */
 class SyntaxProblem extends Error {
@@ -46,6 +51,8 @@ class Parser {
   private readonly tokens: Token[];
   private readonly diagnostics: Diagnostic[] = [];
   private index = 0;
+  /** How many operands, brackets and "not" operators the current condition has so far. */
+  private conditionSize = 0;
 
   constructor(tokens: Token[]) {
     this.tokens = tokens;
@@ -218,7 +225,7 @@ class Parser {
 
   /**
    * offerClause = typeClause | giveClause | buyClause | fundedClause | minClause
-   *             | capClause | startsClause | endsClause | notWithClause
+   *             | capClause | startsClause | endsClause | notWithClause | whenClause
    */
   private parseOfferClause(): OfferClause {
     switch (this.current().kind) {
@@ -240,6 +247,8 @@ class Parser {
         return this.parseEndsClause();
       case "not":
         return this.parseNotWithClause();
+      case "when":
+        return this.parseWhenClause();
       default:
         throw this.clauseProblem("an offer clause", OFFER_CLAUSES);
     }
@@ -342,6 +351,107 @@ class Parser {
     return { kind: "notWith", offers, span: this.spanFrom(start) };
   }
 
+  /** whenClause = "when" expression */
+  private parseWhenClause(): OfferClause {
+    const start = this.expect("when");
+    this.conditionSize = 0;
+    const condition = this.parseExpression();
+    return { kind: "when", condition, span: this.spanFrom(start) };
+  }
+
+  // Expressions
+  //
+  // There is one method for each level of precedence, from the loosest to the tightest.
+  // Each level asks the next one for its operands, so tighter operators end up deeper in
+  // the tree. Brackets start again at the loosest level, which makes the methods recursive.
+
+  /** expression = conjunction { "or" conjunction } */
+  private parseExpression(): ExpressionNode {
+    let left = this.parseConjunction();
+    while (this.at("or")) {
+      this.advance();
+      const right = this.parseConjunction();
+      left = { kind: "or", left, right, span: joinSpans(left, right) };
+    }
+    return left;
+  }
+
+  /** conjunction = negation { "and" negation } */
+  private parseConjunction(): ExpressionNode {
+    let left = this.parseNegation();
+    while (this.at("and")) {
+      this.advance();
+      const right = this.parseNegation();
+      left = { kind: "and", left, right, span: joinSpans(left, right) };
+    }
+    return left;
+  }
+
+  /** negation = "not" negation | comparison */
+  private parseNegation(): ExpressionNode {
+    if (!this.at("not")) return this.parseComparison();
+    const start = this.advance();
+    this.countConditionPart();
+    const operand = this.parseNegation();
+    return { kind: "not", operand, span: this.spanFrom(start) };
+  }
+
+  /** comparison = sum [ ( ">=" | "<=" | ">" | "<" | "=" ) sum ] */
+  private parseComparison(): ExpressionNode {
+    const left = this.parseSum();
+    if (!COMPARISONS.some((operator) => this.at(operator))) return left;
+    const operator = this.expect(...COMPARISONS).kind;
+    const right = this.parseSum();
+    return { kind: "comparison", operator, left, right, span: joinSpans(left, right) };
+  }
+
+  /** sum = operand { "+" operand } */
+  private parseSum(): ExpressionNode {
+    let left = this.parseOperand();
+    while (this.at("+")) {
+      this.advance();
+      const right = this.parseOperand();
+      left = { kind: "sum", left, right, span: joinSpans(left, right) };
+    }
+    return left;
+  }
+
+  /** operand = NUMBER | "cart" | "quantity" NAME | "(" expression ")" */
+  private parseOperand(): ExpressionNode {
+    const start = this.current();
+    this.countConditionPart();
+    switch (start.kind) {
+      case "NUMBER":
+        this.advance();
+        return { kind: "number", ...toNode(start) };
+      case "cart":
+        this.advance();
+        return { kind: "cart", span: start.span };
+      case "quantity": {
+        this.advance();
+        const product = toNode(this.expect("NAME"));
+        return { kind: "quantity", product, span: this.spanFrom(start) };
+      }
+      case "(": {
+        this.advance();
+        const inner = this.parseExpression();
+        this.expect(")");
+        // The brackets have done their work: they decided the shape of the tree.
+        return { ...inner, span: this.spanFrom(start) };
+      }
+      default:
+        throw this.operandProblem();
+    }
+  }
+
+  private countConditionPart(): void {
+    this.conditionSize += 1;
+    if (this.conditionSize > MAX_CONDITION_SIZE) {
+      const { span } = this.current();
+      throw new SyntaxProblem({ message: "this condition is too long", span });
+    }
+  }
+
   /** nameList = NAME { "," NAME } */
   private parseNameList(): NameNode[] {
     const names = [toNode(this.expect("NAME"))];
@@ -411,8 +521,13 @@ class Parser {
       this.at("}") ||
       this.at("EOF") ||
       this.atBlock() ||
-      clauseStarts.some((keyword) => this.at(keyword))
+      clauseStarts.some((keyword) => this.at(keyword) && !this.atNotOperator())
     );
+  }
+
+  /** "not" starts a clause only in "not with". Elsewhere it belongs to a condition. */
+  private atNotOperator(): boolean {
+    return this.at("not") && this.tokens[this.index + 1]?.kind !== "with";
   }
 
   private skipToBlock(): void {
@@ -432,6 +547,17 @@ class Parser {
   private clauseProblem(group: string, clauseStarts: readonly Keyword[]): SyntaxProblem {
     const diagnostic = this.describeProblem(`${group} or "}"`, clauseStarts);
     diagnostic.hint ??= `${group} starts with ${joinWithOr(clauseStarts)}`;
+    return new SyntaxProblem(diagnostic);
+  }
+
+  private operandProblem(): SyntaxProblem {
+    const diagnostic = this.describeProblem(
+      'a number, "cart", "quantity" or "("',
+      ["cart", "quantity"],
+    );
+    if (this.at("NAME")) {
+      diagnostic.hint ??= `to use the units of a product, write: quantity ${this.current().text}`;
+    }
     return new SyntaxProblem(diagnostic);
   }
 
@@ -468,6 +594,10 @@ class Parser {
 
 function addIfPresent<Block>(blocks: Block[], block: Block | null): void {
   if (block !== null) blocks.push(block);
+}
+
+function joinSpans(first: { span: Span }, last: { span: Span }): Span {
+  return { start: first.span.start, end: last.span.end };
 }
 
 function toNode(token: Token): { text: string; span: Span } {

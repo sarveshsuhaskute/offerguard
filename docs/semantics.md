@@ -57,6 +57,7 @@ An offer has a **type** and an **action**.
 | `give P% off cart`                  | automatic, coupon   | 2     |
 | `give M off cart`                   | automatic, coupon   | 3     |
 | `give P%`                           | cashback            | 4     |
+| `give M`                            | cashback            | 4     |
 
 - **O1** The action decides the stage. The type does not. So a coupon for `10% off
   cart` runs in stage 2, and an automatic `50 off cart` runs in stage 3. **[chosen]**
@@ -66,7 +67,7 @@ An offer has a **type** and an **action**.
   only on percentage actions, including cashback. **[chosen]**
 - **O4** Cashback must say `funded by shop` or `funded by partner`. Partner-funded
   cashback costs the shop nothing. Other types cannot use `funded by`. **[chosen]**
-- **O5** Cashback is always a percentage of the whole amount paid. It cannot be
+- **O5** Cashback is a percentage of the whole amount paid, or a flat amount. It cannot be
   limited to certain products. **[chosen]**
 - **O6** Each clause can appear at most once in a block, and a name at most once in a
   list. The names after `not with` go in one list. **[chosen]**
@@ -84,8 +85,23 @@ An offer is eligible for a cart on a date when all of these hold:
 - **E3** For `give ... off <products>`, the cart has at least one listed product.
 - **E4** For `buy X get Y free`, some listed product has quantity X + Y or more.
 
-Eligibility never depends on which other offers are used, because E2 looks at the
-subtotal before discounts.
+- **E5** The condition after `when` is true. In it, `cart` means the subtotal of E2, and
+  `quantity shirt` means the units of shirt in the cart. **[chosen]**
+
+Eligibility never depends on which other offers are used, because E2 and E5 look only at the
+cart before discounts.
+
+### Conditions
+
+- **W1** From the loosest to the tightest, the operators are `or`, `and`, `not`, the
+  comparisons (`>=`, `<=`, `>`, `<`, `=`) and `+`. Brackets change the order. So
+  `a or b and not c` means `a or (b and (not c))`. **[chosen]**
+- **W2** `cart` is money and `quantity shirt` is a quantity. Money can be added to or
+  compared with money only, and a quantity with a quantity only. `and`, `or` and `not` need
+  conditions on their sides, not amounts. **[chosen]**
+- **W3** A plain number takes the type of what it is used with. In `cart >= 500` it is 500
+  rupees, and in `quantity shirt >= 2` it is 2 units. A comparison of two plain numbers is
+  an error, because it says nothing about the order. **[chosen]**
 
 ## 5. Allowed combinations
 
@@ -122,7 +138,8 @@ stage they run in the order they are declared in the program.
   if less than M is left.
 - **B5** The amount left is the **amount paid**.
 - **B6 Stage 4, cashback.** Each cashback is `P% of` the amount paid, reduced to its
-  `cap`. Every cashback uses the same amount paid. One cashback does not reduce the
+  `cap`. A flat cashback of M is M rupees, or the whole amount paid if that is less.
+  Every cashback uses the same amount paid. One cashback does not reduce the
   next. **[chosen]**
 
 ## 7. Profit and customer cost
@@ -245,6 +262,9 @@ use the bank offer would get it.
 | O6     | A repeated clause is nearly always an editing mistake, and picking one silently would be a guess. |
 | O7     | An offer that gives nothing, or a limit of 0, has no useful meaning. |
 | E2     | The answer does not depend on which other offers were applied first. |
+| E5     | `cart` then means the same in `when` as in `min cart`. |
+| W1     | This is the order used in most programming languages. |
+| W2, W3 | Comparing rupees with units is always a mistake, and the compiler can find it. |
 | B1     | A fixed sharing order needs no extra rounding. Using the original price for free units avoids dividing by the quantity, which would make the solver's formulas non-linear. |
 | B6     | The brief defines cashback on the amount after discounts, and cashback is not a discount. |
 | R3     | Customers see any cashback as money saved, whoever funds it. |
@@ -256,6 +276,6 @@ use the bank offer would get it.
 
 ## 12. Not supported
 
-Flat cashback, free items of a different product, different quantity limits for
+Free items of a different product, different quantity limits for
 different products, taxes, shipping, and limits on how many orders a customer can
 place. The verifier checks one order at a time.

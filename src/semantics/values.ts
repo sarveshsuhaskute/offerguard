@@ -32,8 +32,14 @@ export function parsePercent(text: string): Percent | null {
 
 /** A whole number of 1 or more. */
 export function parseQuantity(text: string): Quantity | null {
+  const value = parseCount(text);
+  return value !== null && value >= 1n ? value : null;
+}
+
+/** A whole number of 0 or more, as in "quantity shirt = 0". */
+export function parseCount(text: string): Quantity | null {
   const value = parseWholeNumber(text);
-  return value !== null && value >= 1n ? quantity(value) : null;
+  return value === null ? null : quantity(value);
 }
 
 function parseWholeNumber(text: string): bigint | null {

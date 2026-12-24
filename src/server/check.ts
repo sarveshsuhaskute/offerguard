@@ -101,7 +101,7 @@ async function findFixes(
   const { fixes, isComplete } = await suggestFixes(source, order, timeoutMilliseconds);
   let note: string | null = null;
   if (!isComplete) note = "Time ran out, so other fixes may exist.";
-  else if (fixes.length === 0) note = "No single change to one offer makes this program safe.";
+  else if (fixes.length === 0) note = "No fix was found. The offers may need larger changes.";
   return {
     items: fixes.map((fix) => ({ ...fix, lowestProfit: formatMoney(money(fix.lowestProfit)) })),
     note,

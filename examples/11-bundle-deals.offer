@@ -1,0 +1,30 @@
+// Conditions with "and", "or", "not", "+" and brackets.
+shop "Bundle Bazaar" {
+  limit quantity 4 per product
+  require profit >= 0
+}
+
+product shirt  { price 1000  cost 700 }
+product mug    { price 300   cost 180 }
+product hat    { price 250   cost 150 }
+
+// Two shirts in a cart of 2500 or more, or any three small items.
+offer BUNDLE20 {
+  type automatic
+  give 20% off cart
+  when (cart >= 2500 and quantity shirt >= 2) or quantity mug + quantity hat >= 3
+}
+
+// Not for carts that have shirts only.
+offer GIFT100 {
+  type coupon
+  give 100 off cart
+  when cart > 999 and not (quantity mug = 0 and quantity hat = 0)
+}
+
+// These two conditions contradict each other, so the offer can never apply.
+offer OOPS {
+  type coupon
+  give 500 off cart
+  when quantity shirt >= 3 and quantity shirt < 2
+}

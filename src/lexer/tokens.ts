@@ -8,11 +8,14 @@ export const KEYWORDS = [
   "type", "automatic", "coupon", "cashback",
   "give", "off", "cart", "buy", "get", "free", "on",
   "funded", "by", "partner", "min", "cap", "starts", "ends", "not", "with",
+  "when", "and", "or",
 ] as const;
 
 export type Keyword = (typeof KEYWORDS)[number];
 
-export type SymbolKind = "{" | "}" | "," | "%" | ">=";
+export type SymbolKind =
+  | "{" | "}" | "(" | ")" | "," | "%" | "+"
+  | ">=" | "<=" | ">" | "<" | "=";
 
 /** Keywords and symbols are their own kind, so the parser can ask for "price" or "{". */
 export type TokenKind =

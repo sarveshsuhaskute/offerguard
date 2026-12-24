@@ -2,7 +2,7 @@
 //
 // Each IR step becomes one or two lines of code. No pricing decision is made here: the
 // order of the steps, the caps and the rounding all come from the IR.
-import type { Comparison, Expr, IrProgram, Operator, Step } from "../ir/ir.ts";
+import type { Expr, IrProgram, Operator, Step, Test } from "../ir/ir.ts";
 import { day, formatDay } from "../semantics/values.ts";
 
 /** Returns the source text of the checkout file. */
@@ -131,7 +131,7 @@ function generateAmounts(ir: IrProgram): string {
 
 function generateEligibleOffers(ir: IrProgram): string {
   const conditions = ir.conditions.map(
-    ({ id, anyOf }) => `const ${id} = ${anyOf.map(generateComparison).join(" || ")};`,
+    ({ id, test }) => `const ${id} = ${generateTest(test)};`,
   );
   const used = wordsIn(conditions.join("\n"));
   const setup = ir.setup
@@ -168,8 +168,21 @@ function wordsIn(code: string): Set<string> {
 
 // Expressions
 
-function generateComparison({ left, right }: Comparison): string {
-  return `${generateTopExpr(left)} >= ${generateTopExpr(right)}`;
+function generateTest(test: Test): string {
+  switch (test.kind) {
+    case "atLeast":
+      return `${generateTopExpr(test.left)} >= ${generateTopExpr(test.right)}`;
+    case "not":
+      return `!(${generateTest(test.part)})`;
+    default:
+      return test.parts.map(generatePart).join(test.kind === "and" ? " && " : " || ");
+  }
+}
+
+/** A part of && or ||, with brackets if it is itself one of the two. */
+function generatePart(part: Test): string {
+  const code = generateTest(part);
+  return part.kind === "and" || part.kind === "or" ? `(${code})` : code;
 }
 
 /** An expression that needs no brackets around it. */

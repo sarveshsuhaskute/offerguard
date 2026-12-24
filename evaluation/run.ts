@@ -10,7 +10,8 @@ import { closeZ3 } from "../src/verifier/z3.ts";
 import { shopOfSize } from "./growth.ts";
 import type { Label } from "./label.ts";
 
-const REPEATS = 5;
+const REPEATS = 7;
+const GROWTH_REPEATS = 3;
 const VARIANTS = [1, 2, 3];
 const TIME_LIMIT = { timeoutMilliseconds: 60_000 };
 /** Brute force is measured only up to this many carts, because it soon takes too long. */
@@ -41,7 +42,7 @@ function table(header: string[], rows: string[][]): string {
 async function measurePrograms() {
   const labels = JSON.parse(readFileSync(here("labels.json"), "utf8")) as Record<string, Label>;
   const rows: string[][] = [];
-  const times: number[] = [];
+  const fastest: number[] = [];
   let correct = 0;
   for (const [name, label] of Object.entries(labels)) {
     const { ir } = compileCorrect(readFileSync(here(`programs/${name}.offer`), "utf8"));
@@ -58,16 +59,17 @@ async function measurePrograms() {
       units === label.units;
     if (isCorrect) correct += 1;
 
-    const time = median(runs.map(({ milliseconds }) => milliseconds));
-    times.push(time);
+    const times = runs.map(({ milliseconds }) => milliseconds);
+    fastest.push(Math.min(...times));
     rows.push([
       name, String(ir.products.length), String(ir.offers.length), label.verdict, result.verdict,
-      profit, isCorrect ? "yes" : "**no**", inMilliseconds(time),
+      profit, isCorrect ? "yes" : "**no**", inMilliseconds(Math.min(...times)),
+      inMilliseconds(median(times)),
     ]);
     console.log(rows.at(-1)!.join("  "));
   }
   const safe = Object.values(labels).filter(({ verdict }) => verdict === "SAFE").length;
-  return { rows, times, correct, safe, total: rows.length };
+  return { rows, fastest, correct, safe, total: rows.length };
 }
 
 // Part 2: how does the time grow?
@@ -80,14 +82,21 @@ async function measureSize(products: number, offers: number): Promise<string[]> 
   let mismatches = 0;
   for (const variant of VARIANTS) {
     const { checked, ir } = compileCorrect(shopOfSize(products, offers, variant));
-    const result = await verify(ir, TIME_LIMIT);
-    solver.push(result.milliseconds);
+    const runs = [];
+    for (let i = 0; i < GROWTH_REPEATS; i++) runs.push(await verify(ir, TIME_LIMIT));
+    const result = runs[0]!;
+    solver.push(Math.min(...runs.map(({ milliseconds }) => milliseconds)));
     if (result.verdict === "UNKNOWN") unknown += 1;
     if (carts <= MAX_BRUTE_FORCE_CARTS) {
-      const start = performance.now();
-      const { verdict } = bruteForce(checked);
-      brute.push(performance.now() - start);
-      if (verdict !== result.verdict) mismatches += 1;
+      // Both methods are timed in the same way, so that the comparison is fair.
+      const times = [];
+      for (let i = 0; i < GROWTH_REPEATS; i++) {
+        const start = performance.now();
+        const { verdict } = bruteForce(checked);
+        times.push(performance.now() - start);
+        if (verdict !== result.verdict) mismatches += 1;
+      }
+      brute.push(Math.min(...times));
     }
   }
   if (mismatches > 0) throw new Error("The verifier and brute force disagree");
@@ -116,8 +125,8 @@ const byOffers = await measureSizes([0, 2, 4, 6, 8, 10, 12].map((count) => [3, c
 await closeZ3();
 
 const growthHeader = [
-  "Products", "Offers", "Carts", "Solver, median (s)", "Solver, slowest (s)", "UNKNOWN",
-  "Brute force, median (s)",
+  "Products", "Offers", "Carts", "Solver, middle shop (s)", "Solver, slowest shop (s)", "UNKNOWN",
+  "Brute force, middle shop (s)",
 ];
 
 /** Compares the two methods in the table by products, using only the measured medians. */
@@ -137,10 +146,12 @@ const report = `# Evaluation
 This file is written by \`npm run evaluation\`. Every number in it was measured by that script
 in a single run.
 
-- Date: ${new Date().toISOString().slice(0, 10)}
+- Date: ${new Date().toLocaleDateString("en-CA")}
 - Computer: ${cpus()[0]!.model}, ${cpus().length} cores, ${platform()} ${release()}
 - Node.js ${process.version}, Z3 through the \`z3-solver\` npm package
 - System load before the run: ${loadBefore.toFixed(1)} (other programs on the computer make the times longer)
+- Each time, also for brute force, is the fastest of ${REPEATS} runs, or ${GROWTH_REPEATS} runs in the tables about growth. Other
+  programs can only make a run slower, so the fastest one is disturbed the least.
 - Time limit for each program: ${TIME_LIMIT.timeoutMilliseconds / 1000} seconds
 
 ## Correct results
@@ -152,11 +163,11 @@ solver or the IR. ${programs.safe} programs are labelled SAFE and ${programs.tot
 A result counts as correct only if the verdict, the lowest profit and the number of units in
 the cart all match the brute-force checker.
 
-**Correct: ${programs.correct} of ${programs.total}.** The median solving time is ${inMilliseconds(median(programs.times))} ms, and the slowest program
-takes ${inMilliseconds(Math.max(...programs.times))} ms. Each time is the median of ${REPEATS} runs and covers both solver questions.
+**Correct: ${programs.correct} of ${programs.total}.** Half of the programs are solved within ${inMilliseconds(median(programs.fastest))} ms, and the slowest
+one takes ${inMilliseconds(Math.max(...programs.fastest))} ms. The times cover both solver questions.
 
 ${table(
-  ["Program", "Products", "Offers", "Label", "Verifier", "Lowest profit (rupees)", "Correct", "Time (ms)"],
+  ["Program", "Products", "Offers", "Label", "Verifier", "Lowest profit (rupees)", "Correct", "Fastest (ms)", "Median (ms)"],
   programs.rows,
 )}
 

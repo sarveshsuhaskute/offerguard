@@ -144,17 +144,23 @@ class Lexer {
     switch (char) {
       case "{":
       case "}":
+      case "(":
+      case ")":
       case ",":
       case "%":
+      case "+":
+      case "=":
         this.addToken(char, char, start);
         return;
       case ">":
+      case "<":
+        // The longest token wins, so ">=" is one token and not ">" followed by "=".
         if (this.peek() === "=") {
           this.advance();
+          this.addToken(`${char}=`, `${char}=`, start);
         } else {
-          this.report('unexpected ">"', start, 'write ">="');
+          this.addToken(char, char, start);
         }
-        this.addToken(">=", ">=", start);
         return;
       case "-":
         this.report('unexpected "-"', start, "OfferLang has no negative numbers");

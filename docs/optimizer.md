@@ -23,16 +23,38 @@ Parts of an expression that are already known are calculated by the compiler.
 Folding uses the same `calculate` function as the IR evaluator, so it rounds in the same
 way.
 
-## Pass 2: conditions and conflicts
+## Pass 2: simplifying conditions
 
-- A condition that is always true is removed, such as `subtotal >= 0.00`.
+Each condition is a tree, and these rules are applied to the whole tree:
+
+| Before                                | After                          | Rule                       |
+| ------------------------------------- | ------------------------------ | -------------------------- |
+| `not (a and b)`                       | `not a or not b`               | De Morgan                  |
+| `not (a or b)`                        | `not a and not b`              | De Morgan                  |
+| `not (x >= 500)`                      | `499 >= x`                     | Whole numbers              |
+| `x + 2 >= 5`                          | `x >= 3`                       | Constants to one side      |
+| `a and (b and c)`                     | `a and b and c`                | Remove needless nesting    |
+| `a or a`                              | `a`                            | Repeated parts             |
+| `a and (always true)`                 | `a`                            | Leave out what adds nothing |
+| `a or (always true)`                  | always true                    | One part decides           |
+
+After this, no `not` is left. A condition that is always true is removed, such as
+`subtotal >= 0.00`. A condition of the form `a and b` is split into two, because an offer
+needs all of its conditions anyway, and each half may be equal to a condition of another
+offer.
+
+## Pass 3: merging conditions and conflicts
+
 - Equal conditions are merged. If two offers both need `subtotal >= 1000.00`, it is
   calculated once.
+- A condition is left out if a stricter one of the same offer covers it. With
+  `subtotal >= 900.00`, there is no need to test `subtotal >= 500.00`.
 - `A not with B` and `B not with A` mean the same, so one of them is removed.
 
-## Pass 3: offers that can never apply
+## Pass 4: offers that can never apply
 
-An offer is removed if one of its conditions can never be true. To find out, we calculate
+An offer is removed if one of its conditions can never be true, or if two of them contradict
+each other, such as `quantity(shirt) >= 3` and `1 >= quantity(shirt)`. For a single condition, we calculate
 the lowest and highest possible value of each side. This is called *range analysis*.
 
 For example, with at most 4 robots at 600 and 4 kites at 200, the subtotal is between 0 and

@@ -2,7 +2,7 @@
 // the meaning of the IR without the solver or the generated code.
 //
 // The brute-force checker does not use this file. It must stay independent of the IR.
-import type { Expr, IrProgram, Operator, Step } from "./ir.ts";
+import type { Expr, IrProgram, Operator, Step, Test } from "./ir.ts";
 
 export interface Order {
   /** Units of each product. A missing product means 0. */
@@ -50,19 +50,26 @@ export function isAllowed(ir: IrProgram, order: Order, offers: ReadonlySet<strin
     variables.set(target, evaluate(value, order, variables));
   }
   const holds = new Map(
-    ir.conditions.map(({ id, anyOf }) => [
-      id,
-      anyOf.some(
-        ({ left, right }) =>
-          evaluate(left, order, variables) >= evaluate(right, order, variables),
-      ),
-    ]),
+    ir.conditions.map(({ id, test }) => [id, isTrue(test, order, variables)]),
   );
   const used = ir.offers.filter(({ name }) => offers.has(name));
   const allEligible = used.every(({ conditions }) => conditions.every((id) => holds.get(id)));
   const noConflict = !ir.conflicts.some(([a, b]) => offers.has(a) && offers.has(b));
   const coupons = used.filter(({ isCoupon }) => isCoupon).length;
   return allEligible && noConflict && BigInt(coupons) <= ir.couponLimit;
+}
+
+function isTrue(test: Test, order: Order, variables: Variables): boolean {
+  switch (test.kind) {
+    case "atLeast":
+      return evaluate(test.left, order, variables) >= evaluate(test.right, order, variables);
+    case "and":
+      return test.parts.every((part) => isTrue(part, order, variables));
+    case "or":
+      return test.parts.some((part) => isTrue(part, order, variables));
+    case "not":
+      return !isTrue(test.part, order, variables);
+  }
 }
 
 function evaluate(expr: Expr, order: Order, variables: Variables): bigint {

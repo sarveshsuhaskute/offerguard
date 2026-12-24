@@ -8,6 +8,8 @@ import { compile, type Compilation } from "../compile.ts";
 import { formatDiagnostic } from "../diagnostics.ts";
 import { explainPhases } from "../explain.ts";
 import { suggestFixes } from "../fixes/suggest.ts";
+import { DEMO_PROGRAM, generateHeader, generateNative } from "../native/native.ts";
+import { NativeLimitError } from "../native/sizes.ts";
 import { formatSuggestions, formatVerification } from "../verifier/report.ts";
 import { verify, type Verification } from "../verifier/verify.ts";
 
@@ -22,6 +24,7 @@ const USAGE = `Usage:
 Options:
   --time-limit <seconds>   time limit for the solver (default 60)
   --out <folder>           build: where to write the files (default out/<name>)
+  --native                 build: also write ARM64 assembly for macOS, with a C demo
   --force                  build: write the files even if the result is not SAFE
 
 Exit codes: 0 SAFE, 1 UNSAFE, 2 mistake in the program or command, 3 UNKNOWN`;
@@ -35,6 +38,7 @@ interface Command {
   source: string;
   timeoutMilliseconds: number;
   outputFolder: string;
+  native: boolean;
   force: boolean;
 }
 
@@ -74,6 +78,7 @@ function readCommand(args: string[]): Command {
     options: {
       "time-limit": { type: "string", default: "60" },
       out: { type: "string" },
+      native: { type: "boolean", default: false },
       force: { type: "boolean", default: false },
     },
   });
@@ -100,6 +105,7 @@ function readCommand(args: string[]): Command {
     source,
     timeoutMilliseconds: Math.ceil(seconds * 1000),
     outputFolder: values.out ?? join("out", basename(file, ".offer")),
+    native: values.native,
     force: values.force,
   };
 }
@@ -130,7 +136,7 @@ async function checkProgram(command: Command, ir: Ir): Promise<Verification> {
 
 /** Without --force, checkout code is written only for programs that are proved SAFE. */
 function build(
-  { outputFolder, force }: Command,
+  { outputFolder, native, force }: Command,
   { checked, optimized }: Compilation,
   { verdict }: Verification,
 ): number {
@@ -138,10 +144,25 @@ function build(
     console.log(`\nNothing was written, because the result is ${verdict}. Use --force to write anyway.`);
     return EXIT_CODES[verdict];
   }
+  const { ir } = optimized!;
+  const files = new Map([
+    ["checkout.ts", generateCheckout(ir)],
+    ["checkout.test.ts", generateTests(checked!)],
+  ]);
+  if (native) {
+    try {
+      files.set("checkout.s", generateNative(ir).assembly);
+      files.set("checkout.h", generateHeader(ir));
+      files.set("demo.c", DEMO_PROGRAM);
+    } catch (error) {
+      if (!(error instanceof NativeLimitError)) throw error;
+      console.error(`\nNothing was written, because ${error.message}.`);
+      return EXIT_CODES.mistake;
+    }
+  }
   mkdirSync(outputFolder, { recursive: true });
-  writeFileSync(join(outputFolder, "checkout.ts"), generateCheckout(optimized!.ir));
-  writeFileSync(join(outputFolder, "checkout.test.ts"), generateTests(checked!));
-  console.log(`\nWrote checkout.ts and checkout.test.ts to ${outputFolder}`);
+  for (const [name, text] of files) writeFileSync(join(outputFolder, name), text);
+  console.log(`\nWrote ${[...files.keys()].join(", ")} to ${outputFolder}`);
   return EXIT_CODES[verdict];
 }
 

@@ -4,7 +4,7 @@
 // as `profit`, becomes a formula over these unknowns. Z3 can then search all carts, dates
 // and combinations at once, without trying them one by one.
 import type { Arith, Bool } from "z3-solver";
-import type { Condition, Expr, IrProgram, Operator } from "../ir/ir.ts";
+import { comparisonsIn, type Expr, type IrProgram, type Operator, type Test } from "../ir/ir.ts";
 import type { Z3Context } from "./z3.ts";
 
 export type IntExpr = Arith<"offerguard">;
@@ -139,7 +139,7 @@ class Translator {
    */
   private dayLimits(): BoolExpr[] {
     const days = this.ir.conditions
-      .flatMap(({ anyOf }) => anyOf.flatMap(({ left, right }) => [left, right]))
+      .flatMap(({ test }) => comparisonsIn(test).flatMap(({ left, right }) => [left, right]))
       .flatMap((expr) => (expr.kind === "const" && expr.type === "day" ? [expr.value] : []));
     const [first, ...others] = days;
     if (first === undefined) return [];
@@ -150,16 +150,23 @@ class Translator {
 
   /** Rule C1: if an offer is used, all of its conditions are true. */
   private eligibility(): BoolExpr[] {
-    const conditions = new Map(this.ir.conditions.map((c) => [c.id, this.condition(c)]));
+    const conditions = new Map(this.ir.conditions.map(({ id, test }) => [id, this.condition(test)]));
     return this.ir.offers.flatMap(({ name, conditions: ids }) =>
       ids.map((id) => this.z3.Implies(this.isUsed(name), conditions.get(id)!)),
     );
   }
 
-  private condition({ anyOf }: Condition): BoolExpr {
-    return this.z3.Or(
-      ...anyOf.map(({ left, right }) => this.expression(left).ge(this.expression(right))),
-    );
+  private condition(test: Test): BoolExpr {
+    switch (test.kind) {
+      case "atLeast":
+        return this.expression(test.left).ge(this.expression(test.right));
+      case "and":
+        return this.z3.And(...test.parts.map((part) => this.condition(part)));
+      case "or":
+        return this.z3.Or(...test.parts.map((part) => this.condition(part)));
+      case "not":
+        return this.z3.Not(this.condition(test.part));
+    }
   }
 
   /** Rules C2 and C3. */

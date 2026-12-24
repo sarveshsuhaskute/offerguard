@@ -5,7 +5,9 @@
 // the code generator. The only thing it shares with them is the checked program.
 //
 // The number of carts is (limit + 1) ^ products, so it is usable only for small shops.
-import type { CheckedOffer, CheckedProgram } from "../semantics/checked.ts";
+import type {
+  CheckedAmount, CheckedCondition, CheckedOffer, CheckedProgram,
+} from "../semantics/checked.ts";
 import { parseDay } from "../semantics/values.ts";
 
 /** Units of each product. A missing product means 0. */
@@ -136,10 +138,11 @@ function isEligible(
   cart: Cart,
   day: bigint,
 ): boolean {
-  const { starts, ends, minCart, action } = offer;
+  const { starts, ends, minCart, when, action } = offer;
   if (starts !== null && day < starts) return false; // E1
   if (ends !== null && day > ends) return false; // E1
   if (minCart !== null && subtotalOf(program, cart) < minCart) return false; // E2
+  if (when !== null && !isTrue(program, cart, when)) return false; // E5
   switch (action.kind) {
     case "percentOffProducts":
     case "moneyOffProducts":
@@ -150,6 +153,47 @@ function isEligible(
       );
     default:
       return true;
+  }
+}
+
+/** Follows the condition exactly as it was written, operator by operator. */
+function isTrue(program: CheckedProgram, cart: Cart, condition: CheckedCondition): boolean {
+  switch (condition.kind) {
+    case "or":
+      return isTrue(program, cart, condition.left) || isTrue(program, cart, condition.right);
+    case "and":
+      return isTrue(program, cart, condition.left) && isTrue(program, cart, condition.right);
+    case "not":
+      return !isTrue(program, cart, condition.operand);
+    case "comparison": {
+      const left = amountOf(program, cart, condition.left);
+      const right = amountOf(program, cart, condition.right);
+      switch (condition.operator) {
+        case ">=":
+          return left >= right;
+        case "<=":
+          return left <= right;
+        case ">":
+          return left > right;
+        case "<":
+          return left < right;
+        case "=":
+          return left === right;
+      }
+    }
+  }
+}
+
+function amountOf(program: CheckedProgram, cart: Cart, amount: CheckedAmount): bigint {
+  switch (amount.kind) {
+    case "constant":
+      return amount.value;
+    case "cart":
+      return subtotalOf(program, cart);
+    case "quantity":
+      return unitsOf(cart, amount.product);
+    case "sum":
+      return amountOf(program, cart, amount.left) + amountOf(program, cart, amount.right);
   }
 }
 
@@ -190,8 +234,10 @@ export function priceOrder(
   let shopCashback = 0n;
   let partnerCashback = 0n;
   for (const { action, cap } of offers) {
-    if (action.kind !== "cashback") continue;
-    const cashback = percentOf(paid, action.percent, cap);
+    if (!("funder" in action)) continue;
+    let cashback: bigint;
+    if (action.kind === "cashback") cashback = percentOf(paid, action.percent, cap);
+    else cashback = action.amount < paid ? action.amount : paid;
     if (action.funder === "shop") shopCashback += cashback;
     else partnerCashback += cashback;
   }

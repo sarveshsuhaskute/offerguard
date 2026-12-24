@@ -35,6 +35,12 @@ describe("tokens", () => {
     }
   });
 
+  test("operators: the longest one wins", () => {
+    expect(show("( ) + >= <= > < =")).toEqual(["(", ")", "+", ">=", "<=", ">", "<", "=", "EOF"]);
+    expect(show("a>=5")).toEqual(["NAME a", ">=", "NUMBER 5", "EOF"]);
+    expect(show("a<=b=c")).toEqual(["NAME a", "<=", "NAME b", "=", "NAME c", "EOF"]);
+  });
+
   test("keywords are case-sensitive", () => {
     expect(show("Offer")).toEqual(["NAME Offer", "EOF"]);
   });
@@ -87,9 +93,8 @@ describe("mistakes", () => {
     expect(show("starts 31-1-2027")).toEqual(["starts", "DATE 31-1-2027", "EOF"]);
   });
 
-  test("a minus sign and a lone > are explained", () => {
+  test("a minus sign is explained", () => {
     expect(lex("cost -5").diagnostics[0]?.hint).toBe("OfferLang has no negative numbers");
-    expect(lex("profit > 0").diagnostics[0]?.hint).toBe('write ">="');
   });
 
   test("text without a closing quote ends before the brace or the line end", () => {

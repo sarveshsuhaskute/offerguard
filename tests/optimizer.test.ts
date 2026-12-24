@@ -46,8 +46,8 @@ test("the demo program uses every pass", () => {
   const source = readFileSync(new URL("../examples/10-optimizer-demo.offer", import.meta.url), "utf8");
   const { ir, optimized } = compileCorrect(source);
   expect(optimized.changes).toEqual([
-    "merged c3 into c2: subtotal >= 1000.00",
     "removed c4, because it is always true: subtotal >= 0.00",
+    "merged c3 into c2: subtotal >= 1000.00",
     "removed the repeated rule BIGCART not with KITES",
     "removed offer WHOLESALE, which can never apply: subtotal >= 5000.00",
   ]);

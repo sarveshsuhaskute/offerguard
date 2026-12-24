@@ -18,6 +18,7 @@ milestones must reproduce it.
 | `08-stationery.offer`        | Offers on some products, paise         | SAFE    |         25.36 | 1 pen, WRITE12 + UPI3        |
 | `09-below-cost.offer`        | A loss with no offer used              | UNSAFE  |           -80 | 2 chargers, no offers        |
 | `10-optimizer-demo.offer`    | Work for every optimizer pass          | UNSAFE  |           -40 | 4 kites, KITES               |
+| `11-bundle-deals.offer`      | Nested conditions after `when`         | SAFE    |           100 | 1 hat, no offers             |
 
 `large/large-shop.offer` is too big for brute force. Use it with a time limit of 0.1 seconds
 to see UNKNOWN.
